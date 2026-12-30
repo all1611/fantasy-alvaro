@@ -892,6 +892,7 @@ function playerOf(entry){
     cardImage:cardImageIn(pm)??cardImageIn(entry)??cardImageIn(indexedMaster),
     teamImage:imgUrlIn(isObj(pm.team)?pm.team:(isObj(entry.team)?entry.team:(indexedMaster&&isObj(indexedMaster.team)?indexedMaster.team:null)),"crest")
       ??imgUrlIn(pick(pm,["teamBadge","teamShield","teamCrest","teamLogo","badge","shield","crest"])?{badge:pick(pm,["teamBadge","teamShield","teamCrest","teamLogo","badge","shield","crest"])}:null,"crest"),
+    playerTeamId:(()=>{const v=pick(entry,["playerTeamId"])??(isObj(entry.playerTeam)?pick(entry.playerTeam,["id","playerTeamId"]):undefined)??(entry.discr==="marketPlayerTeam"?pick(entry,["playerTeamId"]):undefined);return v==null?null:String(v);})(),
     raw:Object.assign({},entry,{playerMaster:pm})
   };
 }
@@ -1387,12 +1388,83 @@ function squadOf(teamData){
   if(!arr.length&&isObj(t.lineup))arr=asArray(t.lineup,["lineup","players","data","elements"]);
   return arr.filter(isObj);
 }
+/* Ofertas recibidas: GET /league/{id}/playerTeam/{playerTeamId}/offer por
+   CADA ficha propia (también sin estar en mercado: las ofertas directas de
+   rivales llegan igual, como en Fantasy Manager). Antes solo se miraban los
+   tuyos en mercado y con el id de la entrada de mercado, así que no salían. */
+function offerAmount(of){
+  if(!isObj(of))return null;
+  const v=pick(of,["amount","money","offerAmount","offer","price","value","bidAmount"])
+    ??(isObj(of.offer)?pick(of.offer,["amount","money","price"]):undefined)
+    ??(isObj(of.bid)?pick(of.bid,["amount","money","price"]):undefined);
+  const n=Number(v);return v!=null&&isFinite(n)&&n>0?n:null;
+}
+function offerFrom(of){
+  if(!isObj(of))return null;
+  return nameOf(of.team||of.bidderTeam||of.offerTeam||of.manager||of.user||of.fromTeam)
+    ??pick(of,["teamName","managerName","userName","bidderName","fromName"])??null;
+}
+function normOffer(of){
+  return{id:pick(of,["id","offerId"])??null,amount:offerAmount(of),from:offerFrom(of),
+    fromTeamId:(()=>{const t=of.team||of.bidderTeam||of.offerTeam;const v=isObj(t)?pick(t,["id","teamId"]):pick(of,["teamId","bidderTeamId","fromTeamId"]);return v==null?null:String(v);})(),
+    date:pick(of,["createdAt","date","timestamp"])??null,
+    status:pick(of,["status","state"])??null};
+}
 function offerList(data){
-  const arr=asArray(data,["offers","data","elements"]).filter(isObj);
-  if(arr.length)return arr;
-  const u=unwrap(data);
-  if(isObj(u)&&(u.amount!=null||u.offer!=null||u.price!=null||u.money!=null))return[u];
-  return[];
+  let arr=asArray(data,["offers","data","elements","items"]).filter(isObj);
+  if(!arr.length&&isObj(data)&&isObj(data.data))arr=asArray(data.data,["offers","elements","items"]).filter(isObj);
+  if(!arr.length){const u=unwrap(data);
+    if(isObj(u)&&offerAmount(u)!=null)arr=[u];
+    else if(isObj(u)&&Array.isArray(u.offers))arr=u.offers.filter(isObj);}
+  return arr.map(normOffer).filter(o=>o.amount!=null).sort((a,b)=>b.amount-a.amount);
+}
+function embeddedOffers(m){
+  if(!isObj(m))return[];
+  let arr=[];
+  if(Array.isArray(m.offers))arr=m.offers;
+  else if(isObj(m.offers))arr=asArray(m.offers,["offers","data","elements"]);
+  else if(isObj(m.offer)&&offerAmount(m.offer)!=null)arr=[m.offer];
+  return arr.filter(isObj).map(normOffer).filter(o=>o.amount!=null).sort((a,b)=>b.amount-a.amount);
+}
+/* ¿Renta aceptar / meterlo en mercado? Regla script (EXPERTO): aceptar si
+   pagan >= valor (+5% claro); si estás en negativo y pagan >=95% de un
+   jugador prescindible, también; por debajo del 90% no, salvo deuda grave.
+   Sin oferta: meter en mercado si el veredicto es vender o necesitas caja. */
+function offerVerdict(p,best,money){
+  const value=p&&p.value!=null?Number(p.value):null;
+  const accion=p&&p.verdict?p.verdict.accion:null;
+  const prescindible=accion&&/^VENDER/.test(accion)||(p&&p.esperado!=null&&p.esperado<3.5);
+  if(best==null||best.amount==null){
+    if(p&&p.inMarket)return{accion:"EN MERCADO",razon:"En mercado sin ofertas todavía: espera a que cierre o baja el precio si necesitas caja ya."};
+    if(prescindible||(money!=null&&money<0))return{accion:"METER EN MERCADO",razon:"Sin ofertas directas: mételo en mercado para que pujen."};
+    return{accion:"SIN OFERTAS",razon:"Nadie ha ofertado por él y no urge venderlo."};
+  }
+  const ratio=value?best.amount/value:null;
+  const pct=ratio!=null?Math.round((ratio-1)*100):null;
+  const vs=value?(" ("+(pct>=0?"+":"")+pct+"% vs valor)"):"";
+  if(ratio!=null&&ratio>=1.05)return{accion:"ACEPTAR",razon:"Mejor oferta "+fmtMoney(best.amount)+vs+": pagan por encima de valor, renta aceptar."};
+  if(money!=null&&money<0&&ratio!=null&&ratio>=0.95&&prescindible)
+    return{accion:"ACEPTAR",razon:"Mejor oferta "+fmtMoney(best.amount)+vs+" y estás en negativo: renta aceptar y salir del rojo."};
+  if(ratio!=null&&ratio>=0.98&&prescindible)
+    return{accion:"ACEPTAR",razon:"Mejor oferta "+fmtMoney(best.amount)+vs+" por un prescindible: renta aceptar."};
+  if(ratio!=null&&ratio<0.90&&!(money!=null&&money<-20000000))
+    return{accion:"NO ACEPTAR",razon:"Mejor oferta "+fmtMoney(best.amount)+vs+": te pagan muy por debajo, no renta."};
+  return{accion:"AGUANTAR",razon:"Mejor oferta "+fmtMoney(best.amount)+vs+": no es mala, pero no compensa soltarlo ahora."};
+}
+function offersSummary(){
+  return (state.offers||[]).map(o=>{
+    const p=o.player||playerOf(o.market||{});
+    const offers=(o.offers||[]).slice().sort((a,b)=>(b.amount||0)-(a.amount||0));
+    const best=offers[0]||null;
+    const money=moneyOf(state.myTeam)??moneyOf(state.money);
+    const v=offerVerdict(Object.assign({},p,{value:p.value??o.value,inMarket:!!o.enMercado}),best,money);
+    return{jugador:p.name??null,posicion:p.position??null,equipo:p.team??null,
+      valor:p.value??o.value??null,enMercado:!!o.enMercado,precioSalida:o.salePrice??null,
+      pujaActual:o.bid??null,numOfertas:offers.length,
+      mejorOferta:best?best.amount:null,mejorDe:best?best.from:null,
+      ofertas:offers.map(x=>({cantidad:x.amount,de:x.from,fecha:x.date})),
+      veredicto:v.accion,razon:v.razon};
+  }).sort((a,b)=>(b.mejorOferta||0)-(a.mejorOferta||0));
 }
 async function loadAll(){
   if(demo)return renderDemo();
@@ -1556,13 +1628,41 @@ async function loadLeague(seq){
       ]);
       if(seq!==loadSeq)return false;
       state.myTeam=unwrap(team);state.money=unwrap(money);state.lineup=lineup;
-      const mine=state.market.filter(m=>sellerIdOf(m)===String(state.myTeamId)).slice(0,10);
-      state.offers=await pool(mine,2,async m=>{
-        if(seq!==loadSeq)return{market:m,offers:[]};
-        const ptId=pick(m,["playerTeamId","id"]);
-        if(ptId==null)return{market:m,offers:[]};
-        const offer=await safe(CMP+"/league/"+id+"/playerTeam/"+encodeURIComponent(ptId)+"/offer");
-        return{market:m,offers:offerList(offer)};
+      /* Ofertas por TODA tu plantilla (directas + en mercado), no solo
+         los que están en mercado. playerTeamId sale de la ficha de
+         plantilla (id de la entrada) o de la entrada de mercado. */
+      const squadEntries=squadOf(state.myTeam);
+      const lineupEntries=asArray(state.lineup,["lineup","players","data","elements"]).filter(isObj);
+      const ownEntries=(squadEntries.length?squadEntries:lineupEntries).slice(0,24);
+      const mineMarket=state.market.filter(m=>sellerIdOf(m)===String(state.myTeamId));
+      const marketByMaster=new Map(),marketByName=new Map();
+      mineMarket.forEach(m=>{const mp=playerOf(m);
+        if(mp.id!=null)marketByMaster.set(String(mp.id),m);
+        if(mp.name)marketByName.set(mp.name.toLowerCase(),m);});
+      const targets=ownEntries.map(entry=>{
+        const p=playerOf(entry);
+        const m=(p.id!=null&&marketByMaster.get(String(p.id)))||(p.name&&marketByName.get(p.name.toLowerCase()))||null;
+        const ptId=p.playerTeamId??(m?playerOf(m).playerTeamId:null)
+          ??pick(entry,["playerTeamId"])??(isObj(entry.playerTeam)?pick(entry.playerTeam,["id"]):undefined)
+          ??pick(entry,["id"]);
+        return{entry:entry,player:p,market:m,playerTeamId:ptId==null?null:String(ptId)};
+      }).filter(t=>!t.player.isCoach);
+      mineMarket.forEach(m=>{const mp=playerOf(m);
+        if(!targets.some(t=>(t.player.id!=null&&mp.id!=null&&String(t.player.id)===String(mp.id))||(t.player.name&&mp.name&&t.player.name.toLowerCase()===mp.name.toLowerCase())))
+          targets.push({entry:m,player:mp,market:m,playerTeamId:mp.playerTeamId});});
+      state.offers=await pool(targets.slice(0,24),2,async t=>{
+        const m=t.market;
+        let offers=m?embeddedOffers(m):[];
+        if(t.playerTeamId!=null&&seq===loadSeq){
+          const data=await safe(CMP+"/league/"+id+"/playerTeam/"+encodeURIComponent(t.playerTeamId)+"/offer");
+          const got=offerList(data);
+          const seen=new Set(offers.map(o=>o.amount+"|"+(o.from||"")));
+          got.forEach(o=>{const k=o.amount+"|"+(o.from||"");if(!seen.has(k)){seen.add(k);offers.push(o);}});
+          offers.sort((a,b)=>b.amount-a.amount);
+        }
+        return{player:t.player,playerTeamId:t.playerTeamId,market:m,enMercado:!!m,
+          salePrice:m?m.salePrice??null:null,value:t.player.value??null,
+          bid:m?bidInfo(m).amount:null,offers:offers};
       });
       if(seq!==loadSeq)return false;
     }
@@ -1686,13 +1786,12 @@ function render(){
     const p=playerOf(h);
     return{cells:[p.name?playerFaceEl(p):(nameOf(h.player)??pick(h,["description","type"])),fmtMoney(pick(h,["price","amount","salePrice","money"])??p.value),fmtDate(pick(h,["date","createdAt","expirationDate"])),pick(h,["type","discr","action"])],_click:p.name?()=>window.FantasyPlayerProfile&&window.FantasyPlayerProfile.openByName(p.name):null};
   }));
-  const offerRows=[];
-  state.offers.forEach(o=>{
-    const p=playerOf(o.market);
-    if(!o.offers.length){const b=bidInfo(o.market);offerRows.push({cells:[playerFaceEl(p),fmtMoney(o.market.salePrice),b.amount!=null?("Puja: "+fmtMoney(b.amount)):(b.id!=null?"Puja registrada":"Sin ofertas visibles"),"—"],_click:()=>window.FantasyPlayerProfile&&window.FantasyPlayerProfile.openByName(p.name)});}
-    o.offers.forEach(of=>offerRows.push({cells:[playerFaceEl(p),fmtMoney(o.market.salePrice),fmtMoney(pick(of,["amount","offer","price","money"])),nameOf(of.team||of.bidderTeam)??pick(of,["teamName","managerName"])],_click:()=>window.FantasyPlayerProfile&&window.FantasyPlayerProfile.openByName(p.name)}));
-  });
-  table($("offersBox"),["Mi jugador","Precio salida","Oferta","De"],offerRows);
+  const offerRows=offersSummary().map(o=>({cells:[
+    o.jugador,fmtMoney(o.valor),o.enMercado?("En mercado · salida "+fmtMoney(o.precioSalida)):"No está en mercado",
+    o.mejorOferta!=null?(fmtMoney(o.mejorOferta)+(o.numOfertas>1?" ("+o.numOfertas+" ofertas)":"")):(o.pujaActual!=null?"Puja: "+fmtMoney(o.pujaActual):"Sin ofertas"),
+    o.mejorDe||"—",o.veredicto],
+    _click:o.jugador?()=>window.FantasyPlayerProfile&&window.FantasyPlayerProfile.openByName(o.jugador):null}));
+  table($("offersBox"),["Mi jugador","Valor","Mercado","Mejor oferta","De","¿Renta?"],offerRows);
   table($("standingBox"),["#","Equipo","Mánager","Puntos","Valor","Dinero"],state.standing.map((r,i)=>{
     const tid=teamIdOf(r);
     const teamInfo=(tid?state.teams.find(t=>teamIdOf(t)===tid):null)||{};
@@ -1716,9 +1815,10 @@ function render(){
 function renderPlan(squadRows,moneyVal){
   const ul=$("planList");clear(ul);
   const items=[];
-  const offerCount=state.offers.reduce((s,o)=>s+o.offers.length,0);
-  if(offerCount)items.push("Tienes "+offerCount+" oferta(s) por tus jugadores en mercado: revísalas antes de que cierren.");
-  else if(state.offers.length)items.push("Tus jugadores en mercado aún no tienen ofertas visibles.");
+  offersSummary().filter(o=>o.mejorOferta!=null).slice(0,4).forEach(o=>{
+    items.push("Oferta por "+esc(o.jugador)+": "+fmtMoney(o.mejorOferta)+(o.mejorDe?" de "+esc(o.mejorDe):"")+
+      (o.enMercado?" (en mercado)":" (no está en mercado)")+" — "+o.veredicto+". "+esc(o.razon));
+  });
   const soon=state.market.filter(m=>{
     const d=parseDate(m.expirationDate);
     if(!d)return false;
@@ -1768,11 +1868,7 @@ function summaryObject(){
     plantilla:(state.squadRows||[]).map(p=>({nombre:p.name??null,posicion:p.position??null,equipo:p.team??null,valor:p.value??null,puntos:p.points??null,tendencia:p.trend??null})),
     reinicioMercado:marketResetTime(),
     mercado:state.market.map(m=>{const x=playerOf(m),b=bidInfo(m);return{nombre:x.name??null,posicion:x.position??null,precioSalida:m.salePrice??null,pujaActual:b.amount,tipo:m.discr??null,libre:isFreeMarket(m),vendedor:nameOf(sellerOf(m))??null,cierra:m.expirationDate??null,pujas:m.numberOfBids??null,ofertas:m.numberOfOffers??null};}),
-    ofertas:state.offers.flatMap(o=>{
-      const p=playerOf(o.market);
-      if(!o.offers.length)return[{jugador:p.name??null,precioSalida:o.market.salePrice??null,oferta:null,de:null}];
-      return o.offers.map(of=>({jugador:p.name??null,precioSalida:o.market.salePrice??null,oferta:pick(of,["amount","offer","price","money"])??null,de:nameOf(of.team||of.bidderTeam)??pick(of,["teamName","managerName"])??null}));
-    }),
+    ofertasRecibidas:offersSummary(),
     historialMercado:state.history.slice(0,20).map(h=>{const p=playerOf(h);return{nombre:p.name??null,precio:pick(h,["price","amount","salePrice","money"])??p.value??null,fecha:pick(h,["date","createdAt","expirationDate"])??null,tipo:pick(h,["type","discr","action"])??null};}),
     clasificacion:state.standing.map(r=>{
       const tid=teamIdOf(r);
@@ -1867,8 +1963,15 @@ function renderDemo(){
          numberOfBids:3,numberOfOffers:2,discr:"marketPlayerTeam",
          sellerTeam:{id:"r1",name:"Rival Inventado"},playerTeamId:"demo2"})]),
     history:[{playerMaster:{nickname:"Fichaje Ficticio"},price:3100000,date:new Date(Date.now()-86400000).toISOString(),type:"compra (demo)"}],
-    offers:[{market:{playerMaster:{nickname:"Defensa Inventado"},salePrice:7000000},
-             offers:[{amount:7200000,team:{name:"Rival Inventado"}}]}],
+    offers:[
+      {player:{name:"Defensa Inventado",position:"Defensa",team:"Club Demo",value:6800000},playerTeamId:"demo1",
+       market:{playerMaster:{nickname:"Defensa Inventado"},salePrice:7000000},enMercado:true,salePrice:7000000,value:6800000,bid:7200000,
+       offers:[{amount:7200000,from:"Rival Inventado"},{amount:6900000,from:"Equipo Ejemplo"}]},
+      {player:{name:"Extremo Muestra",position:"Delantero",team:"Club Muestra",value:19400000},playerTeamId:"demo3",
+       market:null,enMercado:false,salePrice:null,value:19400000,bid:null,
+       offers:[{amount:20500000,from:"Muestra United"}]},
+      {player:{name:"Medio de Ejemplo",position:"Centrocampista",team:"Club Ejemplo",value:12500000},playerTeamId:"demo4",
+       market:null,enMercado:false,salePrice:null,value:12500000,bid:null,offers:[]}],
     week:{weekNumber:18},
     calendar:[
       {local:{name:"Club Ejemplo"},visitor:{name:"Club Muestra"},date:new Date(Date.now()+2*86400000).toISOString()},
@@ -1948,7 +2051,9 @@ $("btnExportText").addEventListener("click",()=>{
   const s=summaryObject();
   const plan=s.plan.length?s.plan:["Sin avisos"];
   const mercado=s.mercado.length?s.mercado.map(m=>"- "+esc(m.nombre)+" ("+esc(m.posicion)+") "+fmtMoney(m.precioSalida)+(m.pujaActual!=null?", puja "+fmtMoney(m.pujaActual):"")+", cierra "+fmtDate(m.cierra)).join("\n"):"- Sin jugadores en mercado";
-  const ofertas=s.ofertas.length?s.ofertas.map(o=>"- "+esc(o.jugador)+": "+(o.oferta!=null?fmtMoney(o.oferta)+" de "+esc(o.de):"sin ofertas visibles")).join("\n"):"- Ninguna";
+  const ofertas=(s.ofertasRecibidas||[]).filter(o=>o.mejorOferta!=null).length
+    ?s.ofertasRecibidas.filter(o=>o.mejorOferta!=null).map(o=>"- "+esc(o.jugador)+": mejor "+fmtMoney(o.mejorOferta)+" de "+esc(o.mejorDe||"un rival")+(o.enMercado?" (en mercado)":" (no en mercado)")+" — "+o.veredicto).join("\n")
+    :"- Ninguna oferta recibida";
   const clasif=s.clasificacion.length?s.clasificacion.map((r,i)=>(i+1)+". "+esc(r.equipo)+" — "+esc(r.puntos)+" pts, dinero "+fmtMoney(r.dinero)).join("\n"):"- Sin datos";
   const txt="Resumen Fantasy (solo lectura)"+(s.demo?" — DEMO ficticio":"")+"\nEquipo: "+s.equipo+" | Dinero: "+s.dinero+" | Valor: "+s.valorPlantilla+" | Puntos: "+s.puntos+"\nPlan:\n- "+plan.join("\n- ")+"\nOfertas por mis jugadores:\n"+ofertas+"\nMercado:\n"+mercado+"\nClasificación:\n"+clasif;
   copyText(txt,"Resumen copiado (sin token). Pégaselo a Luna.");
@@ -2113,7 +2218,8 @@ if(IS_NATIVE){
       clauseActive: rawField(entry, ["buyoutClauseActive", "clauseActive", "isClauseActive", "canBuyout", "buyoutAvailable"]),
       signedDate: rawField(entry, ["signedAt", "purchaseDate", "boughtAt", "acquiredAt", "signingDate"]),
       rival: !!(flags && flags.rival),
-      owner: flags && flags.owner ? flags.owner : null
+      owner: flags && flags.owner ? flags.owner : null,
+      ofertas: [], mejorOferta: null, mejorOfertaDe: null, numOfertas: 0
     };
     if (out.trendPct == null && out.trend != null && out.value) out.trendPct = out.trend / out.value * 100;
     out.key = norm(out.name);
@@ -2167,6 +2273,19 @@ if(IS_NATIVE){
       });
     });
     (st.players || []).forEach(function (pl) { add(enrich(playerOf(pl), pl, {})); });
+    /* Ofertas recibidas por jugador propio: mejor oferta y cuántas hay. */
+    (st.offers || []).forEach(function (o) {
+      var name = o.player && o.player.name ? o.player.name : null;
+      if (!name && o.market) { try { name = playerOf(o.market).name; } catch (e) {} }
+      if (!name) return;
+      var p = byKey[norm(name)]; if (!p) return;
+      var list = (o.offers || []).slice().sort(function (a, b) { return (b.amount || 0) - (a.amount || 0); });
+      p.ofertas = list; p.numOfertas = list.length;
+      p.mejorOferta = list.length ? list[0].amount : null;
+      p.mejorOfertaDe = list.length ? list[0].from : null;
+      if (o.enMercado) p.inMarket = true;
+      if (o.salePrice != null && p.salePrice == null) p.salePrice = o.salePrice;
+    });
     return order;
   }
   function mySquad(players) { return players.filter(function (p) { return p.mine; }); }
@@ -3252,6 +3371,18 @@ function buildPlan(data){
         "Barato ("+fmtM(c.price)+") y alcista: proyección 7 días "+fmtDelta(c.proj.semana)+
         " ("+fmtNum(c.proj.pctSemana)+"%). Compra hoy, vende cuando frene; no lo necesitas en el once.");
     });
+  /* ofertas recibidas: aceptar las que rentan, meter en mercado sin oferta */
+  var ofertas=[];try{ofertas=offersSummary()}catch(e){}
+  ofertas.filter(function(o){return o.mejorOferta!=null}).slice(0,3).forEach(function(o){
+    var pp=squad.filter(function(q){return q.name===o.jugador})[0]||null;
+    act(o.veredicto==="ACEPTAR"?"Aceptar oferta":"Oferta",o.veredicto==="ACEPTAR"?"sell":"clause",pp,
+      o.jugador+": te ofrecen "+fmtM(o.mejorOferta)+(o.mejorDe?" ("+o.mejorDe+")":""),
+      (o.enMercado?"En mercado · salida "+fmtM(o.precioSalida)+". ":"No está en mercado (oferta directa). ")+o.razon);
+  });
+  ofertas.filter(function(o){return o.veredicto==="METER EN MERCADO"}).slice(0,2).forEach(function(o){
+    var pp=squad.filter(function(q){return q.name===o.jugador})[0]||null;
+    act("Meter en mercado","sell",pp,"Mete en mercado a "+o.jugador+" · "+fmtM(o.valor),o.razon);
+  });
   sells.slice(0,2).forEach(function(x){
     if(actions.some(function(a){return a.p&&a.p.key===x.p.key}))return;
     act("Vender","sell",x.p,"Vende a "+x.p.name+" · "+fmtM(x.p.value),
@@ -3307,6 +3438,7 @@ function planContext(plan){
       dueno:x.p.owner||null,clausula:x.info.clause,ratio:x.info.ratio,
       abierta:x.info.active,seAbre:x.info.open?x.info.open.toISOString():null,
       proyeccionManana:x.proj.manana}}),
+    ofertasRecibidas:(function(){try{return offersSummary()}catch(e){return[]}})(),
     ventas:plan.sells.map(function(x){return {jugador:slimP(x.p),proyeccionManana:x.proj.manana}}),
     mejorOnce:plan.xi?{formacion:plan.xi.formation,esperados:plan.xi.total,
       once:plan.xi.xi.map(function(x){return x.p.name+" ("+fmtNum(x.xp)+")"}),
@@ -3428,6 +3560,28 @@ function panelPlan(data){
   return h;
 }
 
+/* Ofertas recibidas: mejor oferta por jugador, si está en mercado y si
+   renta aceptar (veredicto script; Luna lo revisa en el contexto). */
+function offersHTML(data){
+  var list=[];
+  try{list=offersSummary()}catch(e){}
+  var withOffers=list.filter(function(o){return o.mejorOferta!=null});
+  var h='<h2 class="sec">💶 Ofertas recibidas <span class="hint">'+
+    (withOffers.length?withOffers.length+" con oferta":"ninguna todavía")+'</span></h2>';
+  if(!list.length)return h+'<div class="emptybox"><b>Sin datos de ofertas</b>Actualiza datos y saldrán aquí las ofertas por tus jugadores.</div>';
+  if(!withOffers.length)return h+'<p class="undertxt">Nadie ha ofertado por tus jugadores todavía. '+
+    list.filter(function(o){return o.veredicto==="METER EN MERCADO"}).map(function(o){return "Renta meter en mercado a <b>"+esc(o.jugador)+"</b>."}).join(" ")+'</p>';
+  h+='<div class="rows">'+withOffers.map(function(o){
+    var pct=o.valor?Math.round((o.mejorOferta/o.valor-1)*100):null;
+    return '<div class="fix actrow"><span class="atx"><span class="t1">'+esc(o.jugador)+' · '+fmtM(o.mejorOferta)+
+      (o.mejorDe?' de '+esc(o.mejorDe):'')+'</span><span class="t2">'+
+      (o.enMercado?'En mercado · salida '+fmtM(o.precioSalida):'No está en mercado · oferta directa')+
+      ' · valor '+fmtM(o.valor)+(pct!=null?' ('+(pct>=0?'+':'')+pct+'%)':'')+
+      (o.numOfertas>1?' · '+o.numOfertas+' ofertas':'')+' · <b>'+esc(o.veredicto)+'</b></span></span></div>';
+  }).join("")+'</div>';
+  return h;
+}
+
 /* ---------- paneles ---------- */
 function panelInicio(data){
   if(!hasData())return '<h2 class="sec">Tu resumen <span class="hint">desliza de lado ⇄</span></h2>'+
@@ -3457,6 +3611,7 @@ function panelInicio(data){
     '<div class="sum"><div class="k">Liga</div><div class="v">'+(me?me.pos+".º":"—")+'</div><div class="s">'+(gap!=null?"a "+gap+" del 1.º":me?"líder":"sin dato")+"</div></div>"+
     "</div>"+
     '<h2 class="sec">⚡ Lo que toca hoy</h2><div class="hoy">'+planActions(data).join("")+"</div>"+
+    offersHTML(data)+
     '<h2 class="sec">Subidas de hoy</h2>'+rowsHTML(suben)+
     '<h2 class="sec">Bajadas de hoy</h2>'+rowsHTML(bajan)+
     '<h2 class="sec">Próxima jornada</h2>'+
@@ -3521,19 +3676,8 @@ function panelMercado(data){
   }
   h+='<h2 class="sec">Libres en tu liga</h2>'+rowsHTML(libres,{market:true});
   if(rivales.length)h+='<h2 class="sec">En mercado de rivales</h2>'+rowsHTML(rivales,{market:true});
-  if(mios.length){
-    h+='<h2 class="sec">Tuyos en mercado</h2>'+rowsHTML(mios);
-    var offers=[];
-    try{(state.offers||[]).forEach(function(o){
-      var p=playerOf(o.market);
-      (o.offers||[]).forEach(function(of){offers.push({name:p.name,
-        amount:num(pick(of,["amount","offer","price","money"])),
-        from:nameOf(of.team||of.bidderTeam)||pick(of,["teamName","managerName"])||"un rival"})});
-    })}catch(e){}
-    h+='<p class="undertxt">'+(offers.length
-      ?"Ofertas: "+offers.map(function(o){return "<b>"+esc(o.name)+"</b> "+fmtM(o.amount)+" de "+esc(o.from)}).join(" · ")+"."
-      :"Tus jugadores en mercado aún no tienen ofertas visibles.")+"</p>";
-  }
+  if(mios.length)h+='<h2 class="sec">Tuyos en mercado</h2>'+rowsHTML(mios);
+  h+=offersHTML(data);
   h+='<p class="undertxt">Tu dinero: <b>'+fmtM(money)+"</b>."+
     (buy&&buy.puja!=null&&money!=null&&buy.puja>money
       ?" No te llega a la puja de "+esc(buy.name)+
@@ -3789,6 +3933,7 @@ function masHTML(p){
       :"Ni en tu plantilla ni en el mercado cargado")+
     (p.salePrice!=null?row("Precio de salida",fmtM(p.salePrice)):"")+
     (p.bid!=null?row("Puja actual",fmtM(p.bid)):"")+
+    (p.mejorOferta!=null?row("Mejor oferta recibida",fmtM(p.mejorOferta)+(p.mejorOfertaDe?" de "+esc(p.mejorOfertaDe):"")+(p.numOfertas>1?" ("+p.numOfertas+" ofertas)":"")):"")+
     (p.closes?row("Cierre de mercado",dateMatch(p.closes)):"")+
     (p.clause!=null?row("Cláusula",fmtM(p.clause)):"")+
     row("Serie de precio",p.series?p.series.source:"sin dato")+
@@ -4079,7 +4224,9 @@ function lunaContext(data,question){
       esperados:p.esperado!=null?Math.round(p.esperado*10)/10:null,titularPct:p.titular,
       puntos:p.points,veredicto:p.verdict?p.verdict.accion:null,
       salida:p.salePrice!=null?p.salePrice:null,puja:p.bid!=null?p.bid:null,
-      clausula:p.clause!=null?p.clause:null,enMercado:!!p.inMarket};
+      clausula:p.clause!=null?p.clause:null,enMercado:!!p.inMarket,
+      mejorOferta:p.mejorOferta!=null?p.mejorOferta:null,mejorOfertaDe:p.mejorOfertaDe||null,
+      numOfertas:p.numOfertas||0};
   }
   var act=[];
   try{
@@ -4096,8 +4243,9 @@ function lunaContext(data,question){
     proximosPartidos:fixtures().slice(0,10),
     clasificacion:rows.map(function(r){return {pos:r.pos,equipo:r.team,manager:r.manager,puntos:r.points,dinero:r.money,soyYo:r.me}}),
     actividadReciente:act,
+    ofertasRecibidas:(function(){try{return offersSummary()}catch(e){return[]}})(),
     plan:(function(){try{return planContext(buildPlan(data))}catch(e){return null}})(),
-    nota:"Contexto de Fantasy Álvaro (solo lectura). Responde en español, breve y directo, con veredicto claro y razones con los números del contexto. Sin inventar datos que no estén aquí."
+    nota:"Contexto de Fantasy Álvaro (solo lectura). Responde en español, breve y directo, con veredicto claro y razones con los números del contexto. En ofertasRecibidas viene la mejor oferta por cada jugador, si está en mercado y el veredicto script de si renta aceptar/meterlo en mercado: revísalo y di si aceptas, rechazas o lo metes en mercado. Sin inventar datos que no estén aquí."
   };
 }
 function ensureLunaPanel(data){
