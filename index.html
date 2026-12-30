@@ -1,0 +1,903 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https:; img-src https: data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Fantasy Álvaro — solo lectura</title>
+<style>
+:root{--bg:#0d1117;--card:#161b22;--card2:#1c2330;--tx:#e6edf3;--mut:#9aa7b4;--ac:#3fb950;--ac2:#58a6ff;--warn:#d29922;--bad:#f85149;--bd:#30363d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.45}
+main{max-width:980px;margin:0 auto;padding:14px 12px 48px}h1{font-size:1.45rem;margin:.2em 0}h2{font-size:1.08rem;margin:.2em 0 .6em}h3{font-size:.98rem;margin:.8em 0 .4em}
+.sub{color:var(--mut);font-size:.92rem}.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin:12px 0}
+.grid{display:grid;grid-template-columns:1fr;gap:12px}@media(min-width:760px){.grid{grid-template-columns:1fr 1fr}.wide{grid-column:1/-1}}
+button{background:var(--ac);color:#06130a;border:0;border-radius:10px;padding:11px 14px;font-weight:700;cursor:pointer;min-height:44px}
+button.sec{background:var(--card2);color:var(--tx);border:1px solid var(--bd)}button.danger{background:#3a1719;color:#ffb4ae;border:1px solid #6e2b2b}
+button:disabled{opacity:.55}input,select,textarea{width:100%;background:#0b0f14;color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:11px;margin:6px 0 10px;font:inherit}
+textarea{min-height:86px}label{font-size:.9rem;color:var(--mut)}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.row button{flex:0 1 auto}
+table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--bd);vertical-align:top}th{color:var(--mut);font-weight:600}
+.pill{display:inline-block;padding:2px 8px;border:1px solid var(--bd);border-radius:999px;font-size:.78rem;color:var(--mut)}
+.ok{color:var(--ac)}.warn{color:var(--warn)}.bad{color:var(--bad)}.mut{color:var(--mut)}small{color:var(--mut)}
+details{margin-top:10px}summary{cursor:pointer;font-weight:700;padding:8px 0}pre,textarea.code{white-space:pre-wrap;word-break:break-word;font-size:.78rem}
+ul{margin:.4em 0;padding-left:1.2em}li{margin:.35em 0}.kpi{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}@media(min-width:760px){.kpi{grid-template-columns:repeat(4,1fr)}}
+.kpi div{background:var(--card2);border:1px solid var(--bd);border-radius:12px;padding:10px}.kpi b{display:block;font-size:1.05rem}.clickable{cursor:pointer}.clickable:hover{background:var(--card2)}
+#status{white-space:pre-wrap}.hidden{display:none!important}.tableWrap{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}td,th{overflow-wrap:anywhere}.kpi b{overflow-wrap:anywhere}button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,tr.clickable:focus-visible{outline:2px solid var(--ac2);outline-offset:2px}.demoBanner{border:1px solid var(--warn);color:#f2cc60;border-radius:10px;padding:9px;margin:10px 0}
+</style>
+</head>
+<body>
+<main>
+<noscript><p class="card">Esta página necesita JavaScript para funcionar.</p></noscript>
+<header>
+<h1>Fantasy Álvaro</h1>
+<p class="sub">Panel personal <strong>solo lectura</strong>. Nunca puja, vende, cambia el once ni opera en tu liga. Nunca te pide la contraseña: el inicio de sesión ocurre en la página oficial de LaLiga / Google.</p>
+<p class="sub warn">Aviso: usa la API privada de Fantasy con tu propia cuenta y bajo tu responsabilidad; LaLiga podría cambiarla, limitarla o considerar no autorizado el acceso desde herramientas de terceros. Úsala con moderación (solo consultas GET, sin refrescar en bucle).</p>
+<div id="demoBanner" class="demoBanner hidden">MODO DEMO: todos los datos de abajo son ficticios, solo para probar la pantalla.</div>
+<p><span class="pill" id="sessionPill">Sin sesión</span> <span class="pill" id="weekPill">Jornada: —</span></p>
+</header>
+
+<section class="card" id="loginCard">
+<h2>1. Conectar tu cuenta</h2>
+<ol>
+<li>Pulsa «Abrir inicio de sesión oficial». Se abre una pestaña nueva de LaLiga.</li>
+<li>Inicia sesión allí (LaLiga o Google). Aquí nunca escribas tu contraseña.</li>
+<li>Al terminar, LaLiga intenta volver a la app con una dirección que empieza por <code>authredirect://</code> y contiene <code>code=…</code>. Copia esa dirección completa (o solo el código) y pégala abajo.</li>
+</ol>
+<p class="sub">Consejo: hazlo mejor en ordenador con Vivaldi. En el móvil puede intentar abrir la app de Fantasy y perder la dirección. Si en el ordenador la pestaña se queda en blanco o da error al redirigir, abre DevTools (F12) → Network/Red → activa «Preserve log / Conservar registro» <em>antes</em> de iniciar sesión, y copia la URL cancelada que empieza por <code>authredirect://</code>.</p>
+<div class="row">
+<button id="btnLogin" type="button">Abrir inicio de sesión oficial</button>
+<button id="btnDemo" type="button" class="sec">Probar modo demo</button>
+</div>
+<label for="codeInput">Pega aquí la URL authredirect://… o solo el código</label>
+<textarea id="codeInput" autocomplete="off" spellcheck="false" placeholder="authredirect://com.lfp.laligafantasy?code=..."></textarea>
+<div class="row">
+<button id="btnExchange" type="button">Conectar con ese código</button>
+<button id="btnLogout" type="button" class="danger">Borrar sesión de este navegador</button>
+</div>
+<details>
+<summary>Proxy propio (recomendado si falla por CORS)</summary>
+<p class="sub">GitHub Pages puede bloquear las llamadas directas a LaLiga por CORS. La solución segura es <em>tu propio</em> proxy gratuito de Cloudflare Worker (código abajo). <strong>No uses proxies públicos de terceros</strong>: tu token pasaría por manos desconocidas.</p>
+<label for="proxyInput">URL de tu proxy (opcional, se guarda solo en este navegador)</label>
+<input id="proxyInput" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://tu-proxy.tu-cuenta.workers.dev">
+<div class="row"><button id="btnSaveProxy" type="button" class="sec">Guardar proxy</button><button id="btnClearProxy" type="button" class="sec">Quitar proxy</button></div>
+<p class="sub">Si hay proxy, las llamadas van así: <code>proxy + /api/v1/…</code> y el intercambio de código por <code>proxy + /token?…</code>. Sin proxy, van directas a LaLiga. El Worker solo acepta peticiones desde <code>https://all1611.github.io</code>: si abres esta página desde otro origen, cambia <code>ALLOWED_ORIGIN</code> en tu Worker por ese origen exacto.</p>
+<label for="workerCode">Código listo del Cloudflare Worker (solo lectura, cópialo en tu Worker)</label>
+<textarea id="workerCode" class="code" readonly spellcheck="false"></textarea>
+<div class="row"><button id="btnCopyWorker" type="button" class="sec">Copiar código del Worker</button></div>
+</details>
+<details>
+<summary>Avanzado: pegar token manualmente</summary>
+<p class="sub">Solo si ya tienes un token válido obtenido por ti. Se guarda únicamente en el almacenamiento local de este navegador. No lo compartas con nadie, ni con Luna.</p>
+<label for="tokenInput">Token (id_token o access_token)</label>
+<textarea id="tokenInput" autocomplete="off" spellcheck="false"></textarea>
+<button id="btnSaveToken" type="button" class="sec">Guardar token y cargar</button>
+</details>
+<p id="status" role="status" aria-live="polite"></p>
+</section>
+
+<section class="card hidden" id="leagueCard">
+<h2>2. Tu liga</h2>
+<label for="leagueSelect">Liga</label>
+<select id="leagueSelect"></select>
+<div class="row">
+<button id="btnReload" type="button">Actualizar datos</button>
+<button id="btnExportText" type="button" class="sec">Copiar resumen para Luna</button>
+<button id="btnExportJson" type="button" class="sec">Descargar resumen JSON</button>
+</div>
+<p class="sub">El resumen exportado no contiene token ni códigos.</p>
+<div class="kpi" style="margin-top:10px">
+<div><small>Equipo</small><b id="kTeam">—</b></div>
+<div><small>Dinero</small><b id="kMoney">—</b></div>
+<div><small>Valor plantilla</small><b id="kValue">—</b></div>
+<div><small>Puntos</small><b id="kPoints">—</b></div>
+</div>
+</section>
+
+<div class="grid hidden" id="dataGrid">
+<section class="card wide"><h2>Plan del día</h2><ul id="planList"></ul><p class="sub">Reglas simples en tu navegador, sin IA externa. Nada se envía fuera salvo a LaLiga o a tu proxy.</p></section>
+<section class="card"><h2>Mi plantilla</h2><div id="squadBox"></div></section>
+<section class="card"><h2>Mercado</h2><p class="sub" id="marketReset"></p><p class="sub">Los valores de los jugadores se actualizan aprox. a las 00:15 (hora de Madrid).</p><div id="marketBox"></div><details><summary>Historial de mercado</summary><div id="historyBox"></div></details></section>
+<section class="card"><h2>Ofertas por mis jugadores en mercado</h2><div id="offersBox"></div></section>
+<section class="card"><h2>Clasificación y rivales</h2><p class="sub">Toca un rival para ver su plantilla (una carga por rival, con caché).</p><div id="standingBox"></div><div id="rivalBox"></div></section>
+<section class="card"><h2>Jornada</h2><div id="weekBox"></div></section>
+<section class="card"><h2>Actividad reciente</h2><div id="activityBox"></div></section>
+</div>
+
+<footer class="sub"><p>Token guardado solo en <code>localStorage</code> de este navegador. «Borrar sesión» lo elimina. Esta página no hace ninguna operación de escritura en Fantasy.</p></footer>
+</main>
+
+<script>
+"use strict";
+const CLIENT_ID="af88bcff-1157-40a0-b579-030728aacf0b";
+const REDIRECT="authredirect://com.lfp.laligafantasy";
+const AUTH_BASE="https://login.laliga.es/laligadspprob2c.onmicrosoft.com/oauth2/v2.0";
+const POLICY="B2C_1A_5ULAIP_PARAMETRIZED_SIGNIN";
+const API_BASE="https://fantasy-api.llt-services.com/api";
+const CMP="/v1/competition/1";
+const LS={token:"fantasy_alvaro_token",refresh:"fantasy_alvaro_refresh",proxy:"fantasy_alvaro_proxy",verifier:"fantasy_alvaro_pkce_verifier",state:"fantasy_alvaro_state",nonce:"fantasy_alvaro_nonce",league:"fantasy_alvaro_league"};
+const $=id=>document.getElementById(id);
+// localStorage puede fallar (modo privado, webview): respaldo en memoria para que la página no se rompa.
+const memStore={};
+function storeGet(k){if(k in memStore)return memStore[k];try{return localStorage.getItem(k);}catch(e){return null;}}
+function storeSet(k,v){try{localStorage.setItem(k,v);delete memStore[k];}catch(e){memStore[k]=v;}}
+function storeRemove(k){delete memStore[k];try{localStorage.removeItem(k);}catch(e){}}
+let demo=false,state=blankState(),cachedPlayerIndex=null,loadSeq=0,rivalSeq=0,exchanging=false,refreshPromise=null;
+const rivalCache=new Map();
+const busyTokens=new Set();
+function blankState(){return{me:null,leagues:[],leagueId:null,standing:[],myTeamId:null,myTeam:null,money:null,lineup:null,market:[],history:[],offers:[],week:null,calendar:null,activity:[],players:[],teams:[],rivalMoney:{},squadRows:[]};}
+function applyBusy(){const b=busyTokens.size>0;["btnReload","btnExportText","btnExportJson","leagueSelect"].forEach(id=>{$(id).disabled=b;});}
+function setBusy(token,on){if(on)busyTokens.add(token);else busyTokens.delete(token);applyBusy();}
+function clearDataDom(){
+  ["squadBox","marketBox","historyBox","offersBox","standingBox","rivalBox","weekBox","activityBox","planList"].forEach(id=>clear($(id)));
+  ["kTeam","kMoney","kValue","kPoints"].forEach(id=>{$(id).textContent="—";});
+  $("marketReset").textContent="";$("weekPill").textContent="Jornada: —";
+}
+function resetDataView(){
+  state=blankState();cachedPlayerIndex=null;rivalCache.clear();clearDataDom();
+  $("leagueCard").classList.add("hidden");$("dataGrid").classList.add("hidden");
+}
+
+const WORKER_CODE=[
+"// Cloudflare Worker — proxy SOLO LECTURA para Fantasy Álvaro",
+"// Rutas: /api/* -> fantasy-api.llt-services.com/api/*  (solo GET, rutas concretas)",
+"//        /token -> login.laliga.es .../oauth2/v2.0/token (solo POST, intercambio/refresh)",
+"const ALLOWED_ORIGIN='https://all1611.github.io';",
+"const CLIENT_ID='af88bcff-1157-40a0-b579-030728aacf0b';",
+"const POLICY='B2C_1A_5ULAIP_PARAMETRIZED_SIGNIN';",
+"const API='https://fantasy-api.llt-services.com';",
+"const TOKEN_URL='https://login.laliga.es/laligadspprob2c.onmicrosoft.com/oauth2/v2.0/token';",
+"const API_PATH=/^\\/api\\/(?:v4\\/user\\/me|v1\\/competition\\/1\\/(?:leagues|players|week\\/current|calendar|leagues\\/[A-Za-z0-9_-]+\\/(?:standing|teams|activity\\/0|teams\\/[A-Za-z0-9_-]+)|league\\/[A-Za-z0-9_-]+\\/(?:market|market\\/history|playerTeam\\/[A-Za-z0-9_-]+\\/offer)|teams\\/[A-Za-z0-9_-]+\\/(?:money|lineup)))$/;",
+"function cors(req){const o=req.headers.get('Origin')||'';const ok=o===ALLOWED_ORIGIN;",
+" return {'Access-Control-Allow-Origin':ok?o:'null','Access-Control-Allow-Methods':'GET,POST,OPTIONS',",
+" 'Access-Control-Allow-Headers':'Authorization,Content-Type,x-lang','Access-Control-Max-Age':'86400','Vary':'Origin'};}",
+"export default{async fetch(req){",
+" const url=new URL(req.url);const h=cors(req);",
+" if(req.method==='OPTIONS')return new Response(null,{status:204,headers:h});",
+" if((req.headers.get('Origin')||'')!==ALLOWED_ORIGIN)return new Response('Origen no permitido',{status:403,headers:h});",
+" let target=null,body=null,isToken=false;",
+" if(url.pathname==='/token'){",
+"   isToken=true;",
+"   if(req.method!=='POST')return new Response('Solo POST',{status:405,headers:h});",
+"   if(url.searchParams.get('p')!==POLICY)return new Response('Política no permitida',{status:400,headers:h});",
+"   const form=new URLSearchParams(await req.text());",
+"   const grant=form.get('grant_type');",
+"   if(form.get('client_id')!==CLIENT_ID||(grant!=='authorization_code'&&grant!=='refresh_token'))",
+"     return new Response('Petición de token no permitida',{status:400,headers:h});",
+"   if(grant==='authorization_code'&&form.get('redirect_uri')!=='authredirect://com.lfp.laligafantasy')",
+"     return new Response('redirect_uri no permitido',{status:400,headers:h});",
+"   const clean=new URLSearchParams();",
+"   for(const k of ['grant_type','client_id','code','redirect_uri','code_verifier','refresh_token','scope']){",
+"     const v=form.get(k);if(v)clean.set(k,v);}",
+"   body=clean.toString();target=TOKEN_URL+url.search;",
+" }else if(API_PATH.test(url.pathname)){",
+"   if(req.method!=='GET')return new Response('Solo lectura: solo GET',{status:405,headers:h});",
+"   target=API+url.pathname+url.search;",
+" }else return new Response('Ruta no permitida',{status:404,headers:h});",
+" const headers=new Headers();",
+" if(isToken)headers.set('Content-Type','application/x-www-form-urlencoded');",
+" else{const auth=req.headers.get('Authorization');if(auth)headers.set('Authorization',auth);headers.set('x-lang','es');}",
+" const init={method:req.method,headers};",
+" if(body!=null)init.body=body;",
+" let res;",
+" try{res=await fetch(target,init);}",
+" catch(e){return new Response('Error al contactar con LaLiga',{status:502,headers:h});}",
+" const out=new Headers(res.headers);",
+" for(const k of ['content-encoding','content-length','transfer-encoding','connection','set-cookie'])out.delete(k);",
+" for(const [k,v] of Object.entries(h))out.set(k,v);",
+" return new Response(res.body,{status:res.status,headers:out});",
+"}};"
+].join("\n");
+$("workerCode").value=WORKER_CODE;
+
+function setStatus(msg,cls){const el=$("status");el.textContent=msg||"";el.className=cls||"";}
+function esc(v){return v==null?"—":String(v);}
+function el(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.textContent=String(text);if(cls)n.className=cls;return n;}
+function clear(node){while(node.firstChild)node.removeChild(node.firstChild);}
+function isObj(v){return !!v&&typeof v==="object"&&!Array.isArray(v);}
+function nameOf(v){
+  if(typeof v==="string"&&v.trim())return v;
+  if(isObj(v))return pick(v,["name","teamName","nickname","shortName","fullName"]);
+  return undefined;
+}
+function parseDate(v){
+  if(v==null||v==="")return null;
+  if(typeof v==="number"||/^\d{10,13}$/.test(String(v).trim())){
+    let n=Number(v);if(n<1e12)n*=1000;const d=new Date(n);return isNaN(d)?null:d;
+  }
+  const d=new Date(v);return isNaN(d)?null:d;
+}
+function fmtMoney(v){const n=Number(v);if(v==null||v===""||!isFinite(n))return "—";return n.toLocaleString("es-ES")+" €";}
+function fmtDate(v){const d=parseDate(v);if(!d)return v==null||v===""?"—":String(v);return d.toLocaleString("es-ES",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});}
+function moneyOf(v){
+  if(typeof v==="number"&&isFinite(v))return v;
+  if(typeof v==="string"&&v.trim()!==""&&isFinite(Number(v)))return Number(v);
+  if(isObj(v)){const n=pick(v,["money","balance"]);return n!=null&&isFinite(Number(n))?Number(n):null;}
+  return null;
+}
+function pick(obj,keys){
+  if(!isObj(obj))return undefined;
+  const list=Array.isArray(keys)?keys:[keys];
+  for(const k of list){if(obj[k]!=null&&obj[k]!=="")return obj[k];}
+  return undefined;
+}
+function asArray(data,keys){
+  if(Array.isArray(data))return data;
+  if(!isObj(data))return [];
+  const cand=keys||["data","elements","leagues","standing","standings","players","market","items","results","activity","teams","calendar","matches","offers","lineup","history","team"];
+  for(const k of cand){if(Array.isArray(data[k]))return data[k];}
+  for(const k of cand){if(isObj(data[k])){const inner=asArray(data[k],cand);if(inner.length)return inner;}}
+  return [];
+}
+function unwrap(data){
+  if(isObj(data)&&"data" in data&&(isObj(data.data)||typeof data.data==="number"||typeof data.data==="string"))return data.data;
+  return data;
+}
+function leagueIdOf(o){const v=pick(o,["leagueId","id"]);return v==null?null:String(v);}
+function teamIdOf(o){
+  if(!isObj(o))return null;
+  const v=pick(o,["teamId","playerTeamId"])??(isObj(o.team)?pick(o.team,["id","teamId"]):undefined)??pick(o,["id"]);
+  return v==null?null:String(v);
+}
+function personIdOf(o){
+  if(!isObj(o))return null;
+  const v=pick(o,["id","userId","managerId"])??(isObj(o.user)?pick(o.user,["id","userId"]):undefined)??(isObj(o.manager)?pick(o.manager,["id","managerId"]):undefined);
+  return v==null?null:String(v);
+}
+function idOf(o){return teamIdOf(o);}
+function playerIndex(){
+  const map=new Map();
+  (state.players||[]).forEach(p=>{
+    if(!isObj(p))return;
+    const master=isObj(p.playerMaster)?p.playerMaster:p;
+    const id=pick(master,["id","playerMasterId","playerId"])??pick(p,["playerMasterId","playerId"]);
+    if(id!=null)map.set(String(id),master);
+  });
+  return map;
+}
+function positionName(raw){
+  if(isObj(raw))raw=pick(raw,["id","code","name","position"]);
+  if(raw==null)return undefined;
+  const map={"1":"Portero","2":"Defensa","3":"Centrocampista","4":"Delantero",
+    "GK":"Portero","POR":"Portero","PORT":"Portero","GOALKEEPER":"Portero",
+    "DF":"Defensa","DEF":"Defensa","DEFENDER":"Defensa",
+    "MF":"Centrocampista","MED":"Centrocampista","CEN":"Centrocampista","MIDFIELDER":"Centrocampista",
+    "FW":"Delantero","DEL":"Delantero","FORWARD":"Delantero","STRIKER":"Delantero"};
+  return map[String(raw).toUpperCase()]||String(raw);
+}
+function playerOf(entry){
+  if(!isObj(entry))return{};
+  const pmRaw=entry.playerMaster||entry.player||entry.master||null;
+  let pm=isObj(pmRaw)?pmRaw:{};
+  const mid=(typeof pmRaw==="string"||typeof pmRaw==="number")?pmRaw:pick(entry,["playerMasterId","playerId"])??pick(pm,["id","playerMasterId","playerId"]);
+  if(mid!=null){
+    if(!cachedPlayerIndex)cachedPlayerIndex=playerIndex();
+    const indexed=cachedPlayerIndex.get(String(mid));
+    if(indexed)pm=Object.assign({},indexed,pm);
+  }
+  const posRaw=pick(pm,["position","positionId","role"])??pick(entry,["position","positionId","role"]);
+  let trend=pick(pm,["valueTrend","trend","marketValueTrend"])??pick(entry,["valueTrend","trend"]);
+  if(isObj(trend))trend=pick(trend,["amount","value","trend"]);
+  return{
+    name:pick(pm,["nickname","name","shortName","fullName"])??pick(entry,["nickname","name","playerName","shortName"]),
+    position:positionName(posRaw),
+    team:nameOf(pm.team)??pick(pm,["teamName","club"])??nameOf(entry.team)??pick(entry,["teamName","club"]),
+    value:pick(pm,["marketValue","value","price"])??pick(entry,["marketValue","value","salePrice","price"]),
+    points:pick(pm,["points","totalPoints","score"])??pick(entry,["points","totalPoints","score"]),
+    trend:trend,
+    raw:entry
+  };
+}
+function table(box,headers,rows){
+  clear(box);
+  if(!rows.length){box.appendChild(el("p","Sin datos.","mut"));return;}
+  const t=el("table"),thead=el("thead"),tr=el("tr");
+  if(headers.length>4)t.style.minWidth="560px";
+  headers.forEach(h=>{const th=el("th",h);th.setAttribute("scope","col");tr.appendChild(th);});
+  thead.appendChild(tr);t.appendChild(thead);
+  const tb=el("tbody");
+  rows.forEach(r=>{
+    const row=el("tr");
+    if(r._click){
+      row.className="clickable";row.tabIndex=0;row.setAttribute("role","button");
+      row.addEventListener("click",r._click);
+      row.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();r._click();}});
+    }
+    r.cells.forEach(c=>row.appendChild(el("td",c==null||c===""?"—":c)));
+    tb.appendChild(row);
+  });
+  t.appendChild(tb);
+  const wrap=el("div",null,"tableWrap");wrap.appendChild(t);box.appendChild(wrap);
+}
+function proxyBase(){
+  const p=(storeGet(LS.proxy)||"").trim().replace(/\/+$/,"");
+  if(!p)return null;
+  try{
+    const u=new URL(p);
+    if(u.protocol!=="https:"||u.username||u.password||u.search||u.hash)return null;
+    return p;
+  }catch(e){return null;}
+}
+function apiUrl(path){
+  const sep=path.includes("?")?"&":"?";
+  const p=proxyBase();
+  return (p?p+"/api":API_BASE)+path+sep+"x-lang=es";
+}
+function tokenUrl(){
+  const p=proxyBase();
+  return (p?p+"/token":AUTH_BASE+"/token")+"?p="+encodeURIComponent(POLICY);
+}
+async function fetchWithTimeout(url,opts){
+  if(typeof AbortController==="undefined")return fetch(url,opts);
+  const ctrl=new AbortController();
+  const timer=setTimeout(()=>ctrl.abort(),20000);
+  try{return await fetch(url,Object.assign({},opts,{signal:ctrl.signal}));}
+  finally{clearTimeout(timer);}
+}
+function networkError(e){
+  if(e&&e.name==="AbortError")return new Error("La petición tardó demasiado (20 s). Revisa tu conexión e inténtalo otra vez.");
+  return new Error("Error de red/CORS al contactar con LaLiga.");
+}
+async function readJson(res,path){
+  const text=await res.text();
+  if(!text.trim())return null;
+  try{return JSON.parse(text);}
+  catch(e){throw new Error("LaLiga devolvió una respuesta no válida en "+path);}
+}
+async function apiGet(path){
+  if(demo)throw new Error("demo");
+  let refreshed=false,retried429=false;
+  while(true){
+    const tok=storeGet(LS.token);
+    if(!tok)throw new Error("Sin sesión: conecta tu cuenta primero.");
+    let res;
+    try{res=await fetchWithTimeout(apiUrl(path),{method:"GET",headers:{"Authorization":"Bearer "+tok,"x-lang":"es"}});}
+    catch(e){throw networkError(e);}
+    if(res.status===401&&!refreshed&&storeGet(LS.refresh)){
+      refreshed=true;
+      if(await refreshToken())continue;
+    }
+    if(res.status===429&&!retried429){
+      retried429=true;
+      const ra=res.headers.get("Retry-After");
+      let waitMs=5000;
+      if(ra){const secs=Number(ra);waitMs=isFinite(secs)?secs*1000:Math.max(0,new Date(ra)-Date.now());}
+      waitMs=Math.min(Math.max(waitMs,1000),60000);
+      setStatus("LaLiga pide esperar (429). Reintentando una vez en "+Math.round(waitMs/1000)+" s…","warn");
+      await new Promise(r=>setTimeout(r,waitMs));
+      continue;
+    }
+    if(!res.ok)throw new Error("LaLiga respondió "+res.status+" en "+path);
+    return readJson(res,path);
+  }
+}
+async function pool(items,limit,fn){
+  const out=new Array(items.length);let i=0;
+  async function worker(){while(i<items.length){const idx=i++;out[idx]=await fn(items[idx],idx);}}
+  await Promise.all(Array.from({length:Math.min(limit,items.length)},worker));
+  return out;
+}
+function bidInfo(m){
+  const b=isObj(m)?m.bid:null;
+  if(b==null||typeof b==="boolean")return{amount:null,id:null};
+  if(isObj(b))return{amount:pick(b,["amount","money","value","price"])??null,id:b.id??null};
+  return{amount:isFinite(Number(b))?Number(b):null,id:null};
+}
+function sellerOf(m){
+  if(!isObj(m))return{};
+  const s=m.sellerTeam||m.seller||m.teamSeller;
+  return isObj(s)?s:{};
+}
+function sellerIdOf(m){
+  if(!isObj(m))return null;
+  const v=pick(sellerOf(m),["id","teamId"])??pick(m,["sellerTeamId","sellerId"]);
+  return v==null?null:String(v);
+}
+function isFreeMarket(m){
+  if(!isObj(m))return false;
+  return !sellerIdOf(m)&&!nameOf(sellerOf(m))&&m.discr!=="marketPlayerTeam";
+}
+function marketResetTime(){
+  const counts=new Map();
+  state.market.filter(isFreeMarket).forEach(m=>{
+    const d=parseDate(m.expirationDate);
+    const key=d?d.toISOString():(m.expirationDate||null);
+    if(key)counts.set(key,(counts.get(key)||0)+1);
+  });
+  let best=null,bestN=0;
+  counts.forEach((n,t)=>{if(n>bestN){best=t;bestN=n;}});
+  return best;
+}
+function jwtPayload(tok){
+  try{
+    const parts=String(tok).split(".");
+    if(parts.length!==3)return null;
+    let b64=parts[1].replace(/-/g,"+").replace(/_/g,"/");
+    while(b64.length%4)b64+="=";
+    return JSON.parse(atob(b64));
+  }catch(e){return null;}
+}
+function tokenExpired(tok){
+  const p=jwtPayload(tok);
+  return !!(p&&typeof p.exp==="number"&&p.exp*1000<Date.now()+30000);
+}
+async function tokenPost(params,label,expectNonce){
+  let res;
+  try{res=await fetchWithTimeout(tokenUrl(),{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams(params).toString()});}
+  catch(e){throw networkError(e);}
+  const data=await readJson(res,"/token").catch(()=>({}))||{};
+  if(!res.ok){
+    const hint=(res.status===403||res.status===404)
+      ?" Si usas proxy, revisa su URL y que ALLOWED_ORIGIN sea el origen exacto de esta página."
+      :" El código puede haber caducado: repite el inicio de sesión y pégalo enseguida.";
+    throw new Error("No se pudo "+(label||"intercambiar el código")+" ("+res.status+")."+hint);
+  }
+  const tok=data.id_token||data.access_token;
+  if(!tok)throw new Error("LaLiga no devolvió token.");
+  if(expectNonce){
+    const p=jwtPayload(tok);
+    if(p&&p.nonce&&p.nonce!==expectNonce)throw new Error("La respuesta de inicio de sesión no coincide con este intento. Repite el inicio de sesión.");
+  }
+  storeSet(LS.token,tok);
+  if(data.refresh_token)storeSet(LS.refresh,data.refresh_token);
+  return true;
+}
+function refreshToken(){
+  if(refreshPromise)return refreshPromise;
+  if(!storeGet(LS.refresh))return Promise.resolve(false);
+  refreshPromise=(async()=>{
+    try{
+      return await tokenPost({grant_type:"refresh_token",client_id:CLIENT_ID,refresh_token:storeGet(LS.refresh),scope:"openid offline_access"},"renovar la sesión");
+    }catch(e){return false;}
+    finally{refreshPromise=null;}
+  })();
+  return refreshPromise;
+}
+async function maybeRefreshExpired(){
+  const tok=storeGet(LS.token);
+  if(tok&&tokenExpired(tok)&&storeGet(LS.refresh))await refreshToken();
+}
+function b64url(buf){return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
+function randomStr(n){const a=new Uint8Array(n);crypto.getRandomValues(a);return b64url(a.buffer).slice(0,n);}
+async function startLogin(){
+  if(!window.isSecureContext||!crypto.subtle){
+    setStatus("El inicio de sesión con PKCE necesita HTTPS (o localhost). Abre esta página desde su dirección https.","bad");
+    return;
+  }
+  // Abrir la pestaña dentro del gesto del usuario: si se abre tras el await, Safari/móvil la bloquea.
+  const win=window.open("about:blank","_blank");
+  try{
+    const verifier=randomStr(64),st=randomStr(24),nonce=randomStr(24);
+    storeSet(LS.verifier,verifier);storeSet(LS.state,st);storeSet(LS.nonce,nonce);
+    const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(verifier));
+    const q=new URLSearchParams({p:POLICY,client_id:CLIENT_ID,response_type:"code",redirect_uri:REDIRECT,scope:"openid offline_access",code_challenge:b64url(digest),code_challenge_method:"S256",state:st,nonce});
+    const url=AUTH_BASE+"/authorize?"+q.toString();
+    if(win&&!win.closed){
+      try{win.opener=null;}catch(e){}
+      win.location.href=url;
+      setStatus("Pestaña oficial abierta. Inicia sesión allí y pega aquí la URL authredirect://… o el código.","ok");
+    }else{
+      setStatus("El navegador bloqueó la pestaña de inicio de sesión. Permite las ventanas emergentes para esta página y pulsa otra vez.","warn");
+    }
+  }catch(e){
+    if(win&&!win.closed)win.close();
+    throw e;
+  }
+}
+function extractParam(text,name){
+  const m=String(text||"").match(new RegExp("[?&#]"+name+"=([^&\\s]+)"));
+  if(!m)return null;
+  try{return decodeURIComponent(m[1]);}catch(e){return m[1];}
+}
+function extractCode(text){
+  const t=(text||"").trim();if(!t)return null;
+  if(extractParam(t,"error")||/^error=/.test(t))return null;
+  const fromUrl=extractParam(t,"code");
+  if(fromUrl)return fromUrl;
+  const compact=t.replace(/\s+/g,"");
+  if(compact.length>10&&!/[:/?&#]/.test(compact))return compact;
+  return null;
+}
+async function exchange(){
+  if(exchanging)return;
+  const raw=$("codeInput").value;
+  const errParam=extractParam(raw,"error");
+  if(errParam){setStatus("LaLiga devolvió un error de inicio de sesión ("+errParam+"). Repite el proceso.","bad");return;}
+  const code=extractCode(raw);
+  if(!code){setStatus("No veo ningún código en lo pegado. Pega la URL completa authredirect://… o solo el código.","warn");return;}
+  const st=extractParam(raw,"state"),expectedState=storeGet(LS.state);
+  if(st&&expectedState&&st!==expectedState){
+    setStatus("Esa URL no corresponde al último inicio de sesión abierto desde aquí (state distinto). Pulsa «Abrir inicio de sesión oficial» y usa la URL de esa pestaña.","warn");
+    return;
+  }
+  const verifier=storeGet(LS.verifier);
+  if(!verifier){setStatus("Falta el verificador PKCE de este navegador. Pulsa primero «Abrir inicio de sesión oficial» en este mismo navegador y repite el proceso.","warn");return;}
+  exchanging=true;$("btnExchange").disabled=true;$("btnLogin").disabled=true;
+  setStatus("Intercambiando el código con LaLiga…");
+  try{
+    await tokenPost({grant_type:"authorization_code",client_id:CLIENT_ID,code,redirect_uri:REDIRECT,code_verifier:verifier,scope:"openid offline_access"},"intercambiar el código",storeGet(LS.nonce));
+    $("codeInput").value="";
+    storeRemove(LS.verifier);storeRemove(LS.state);storeRemove(LS.nonce);
+    demo=false;$("demoBanner").classList.add("hidden");resetDataView();
+    $("sessionPill").textContent="Sesión conectada";
+    setStatus("Sesión conectada. Cargando tu liga…","ok");
+    await loadAll();
+  }catch(e){setStatus(e.message+" Si es un error de red/CORS, configura tu proxy propio (apartado plegado de arriba).","bad");}
+  finally{exchanging=false;$("btnExchange").disabled=false;$("btnLogin").disabled=false;}
+}
+function logout(){
+  loadSeq++;rivalSeq++;busyTokens.clear();applyBusy();
+  [LS.token,LS.refresh,LS.verifier,LS.state,LS.nonce,LS.league].forEach(k=>storeRemove(k));
+  demo=false;$("demoBanner").classList.add("hidden");resetDataView();
+  clear($("leagueSelect"));
+  $("sessionPill").textContent="Sin sesión";setStatus("Sesión borrada de este navegador.","ok");
+}
+function findMyTeamId(){
+  const me=unwrap(state.me);
+  const meId=personIdOf(isObj(me)?me:{});
+  const league=state.leagues.find(l=>leagueIdOf(l)===String(state.leagueId))||{};
+  const direct=pick(league,["teamId","myTeamId","userTeamId"])
+    ??(isObj(league.team)?pick(league.team,["id","teamId"]):undefined)
+    ??(isObj(league.myTeam)?pick(league.myTeam,["id","teamId"]):undefined)
+    ??(isObj(league.userTeam)?pick(league.userTeam,["id","teamId"]):undefined);
+  if(direct!=null)return String(direct);
+  const managerMatches=row=>{
+    if(!isObj(row))return false;
+    if(row.isMine||row.isMe||row.currentUser)return true;
+    const mgr=pick(row,["managerId","userId","ownerId"])
+      ??(isObj(row.manager)?pick(row.manager,["id","managerId"]):undefined)
+      ??(isObj(row.user)?pick(row.user,["id","userId"]):undefined)
+      ??(isObj(row.team)?pick(row.team,["managerId","userId","ownerId"]):undefined);
+    return !!(meId&&mgr!=null&&String(mgr)===meId);
+  };
+  for(const row of state.standing){if(managerMatches(row))return teamIdOf(row);}
+  for(const t of state.teams){if(managerMatches(t))return teamIdOf(t);}
+  return null;
+}
+function squadOf(teamData){
+  const t=unwrap(teamData);
+  if(!isObj(t))return[];
+  let arr=asArray(t,["players","playerTeams","squad","elements","data","team"]);
+  if(!arr.length&&isObj(t.lineup))arr=asArray(t.lineup,["lineup","players","data","elements"]);
+  return arr.filter(isObj);
+}
+function offerList(data){
+  const arr=asArray(data,["offers","data","elements"]).filter(isObj);
+  if(arr.length)return arr;
+  const u=unwrap(data);
+  if(isObj(u)&&(u.amount!=null||u.offer!=null||u.price!=null||u.money!=null))return[u];
+  return[];
+}
+async function loadAll(){
+  if(demo)return renderDemo();
+  if(!storeGet(LS.token)){setStatus("Conecta primero tu cuenta o prueba el modo demo.","warn");return;}
+  const seq=++loadSeq;
+  setBusy("load"+seq,true);
+  try{
+    await maybeRefreshExpired();
+    if(seq!==loadSeq)return;
+    state.me=await apiGet("/v4/user/me").catch(()=>null);
+    if(seq!==loadSeq)return;
+    const leaguesData=await apiGet(CMP+"/leagues");
+    if(seq!==loadSeq)return;
+    state.leagues=asArray(leaguesData,["leagues","data","elements"]).filter(l=>isObj(l)&&leagueIdOf(l)!=null);
+    if(!state.leagues.length)throw new Error("No se encontraron ligas en tu cuenta.");
+    // leagueId siempre como string exacto (puede llevar ceros a la izquierda): nunca convertir a número.
+    const saved=storeGet(LS.league);
+    state.leagueId=(saved&&state.leagues.some(l=>leagueIdOf(l)===saved))?saved:leagueIdOf(state.leagues[0]);
+    rivalCache.clear();clear($("rivalBox"));
+    renderLeagueSelect();
+    const ok=await loadLeague(seq);
+    if(!ok||seq!==loadSeq)return;
+    $("sessionPill").textContent="Sesión conectada";
+    setStatus("Datos actualizados.","ok");
+  }catch(e){
+    if(seq!==loadSeq)return;
+    if(/401|403|Sin sesión/.test(e.message))$("sessionPill").textContent="Sesión caducada o no válida";
+    setStatus(e.message+" Si es un error de red/CORS, configura tu proxy propio. Si la sesión caducó, borra sesión y vuelve a conectar.","bad");
+  }finally{setBusy("load"+seq,false);}
+}
+function renderLeagueSelect(){
+  const sel=$("leagueSelect");clear(sel);
+  state.leagues.forEach(l=>{
+    const o=el("option",nameOf(l)??pick(l,["leagueName"])??("Liga "+leagueIdOf(l)));
+    o.value=leagueIdOf(l);sel.appendChild(o);
+  });
+  sel.value=state.leagueId;
+  $("leagueCard").classList.remove("hidden");$("dataGrid").classList.remove("hidden");
+}
+async function loadLeague(seq){
+  if(seq==null)seq=++loadSeq;
+  setBusy("league"+seq,true);
+  rivalSeq++;clear($("rivalBox"));
+  setStatus("Cargando liga…");
+  try{
+    const id=encodeURIComponent(state.leagueId);
+    const safe=p=>apiGet(p).catch(()=>null);
+    const [standing,market,history,week,activity,players,teams]=await Promise.all([
+      safe(CMP+"/leagues/"+id+"/standing"),
+      safe(CMP+"/league/"+id+"/market"),
+      safe(CMP+"/league/"+id+"/market/history"),
+      safe(CMP+"/week/current"),
+      safe(CMP+"/leagues/"+id+"/activity/0"),
+      safe(CMP+"/players"),
+      safe(CMP+"/leagues/"+id+"/teams")
+    ]);
+    if(seq!==loadSeq)return false;
+    state.standing=asArray(standing,["standing","standings","data","elements","teams"]).filter(isObj);
+    state.market=asArray(market,["market","data","elements","players"]).filter(isObj);
+    state.history=asArray(history,["history","data","elements","market"]).filter(isObj);
+    state.week=unwrap(week);
+    state.activity=asArray(activity,["activity","data","elements"]).filter(a=>isObj(a)||typeof a==="string");
+    state.players=asArray(players,["players","data","elements"]).filter(isObj);
+    cachedPlayerIndex=null;
+    state.teams=asArray(teams,["teams","data","elements","standing"]).filter(isObj);
+    const weekNum=pick(state.week,["weekNumber","number","id"]);
+    state.calendar=weekNum!=null?await safe(CMP+"/calendar?weekNumber="+encodeURIComponent(weekNum)):null;
+    if(seq!==loadSeq)return false;
+    state.myTeamId=findMyTeamId();
+    state.myTeam=null;state.money=null;state.lineup=null;state.offers=[];
+    if(state.myTeamId){
+      const tid=encodeURIComponent(state.myTeamId);
+      const [team,money,lineup]=await Promise.all([
+        safe(CMP+"/leagues/"+id+"/teams/"+tid),
+        safe(CMP+"/teams/"+tid+"/money"),
+        safe(CMP+"/teams/"+tid+"/lineup")
+      ]);
+      if(seq!==loadSeq)return false;
+      state.myTeam=unwrap(team);state.money=unwrap(money);state.lineup=lineup;
+      const mine=state.market.filter(m=>sellerIdOf(m)===String(state.myTeamId)).slice(0,10);
+      state.offers=await pool(mine,2,async m=>{
+        if(seq!==loadSeq)return{market:m,offers:[]};
+        const ptId=pick(m,["playerTeamId","id"]);
+        if(ptId==null)return{market:m,offers:[]};
+        const offer=await safe(CMP+"/league/"+id+"/playerTeam/"+encodeURIComponent(ptId)+"/offer");
+        return{market:m,offers:offerList(offer)};
+      });
+      if(seq!==loadSeq)return false;
+    }
+    // Dinero de cada rival: iterar teams/{teamId}/money con concurrencia baja (2) y tope de equipos.
+    state.rivalMoney={};
+    const rivalIds=[...new Set((state.teams.length?state.teams:state.standing)
+      .map(t=>teamIdOf(t)).filter(tid=>tid&&String(tid)!==String(state.myTeamId)))].slice(0,24);
+    await pool(rivalIds,2,async tid=>{
+      if(seq!==loadSeq)return;
+      const m=await safe(CMP+"/teams/"+encodeURIComponent(tid)+"/money");
+      if(seq!==loadSeq)return;
+      state.rivalMoney[tid]=moneyOf(unwrap(m));
+    });
+    if(seq!==loadSeq)return false;
+    render();
+    setStatus("Datos actualizados.","ok");
+    return true;
+  }finally{setBusy("league"+seq,false);}
+}
+function render(){
+  const weekNum=pick(state.week,["weekNumber","number"]);
+  $("weekPill").textContent="Jornada: "+esc(weekNum);
+  const myRow=(state.myTeamId?state.standing.find(r=>teamIdOf(r)===String(state.myTeamId)):null)||{};
+  const teamName=nameOf(state.myTeam)??nameOf(myRow.team)??pick(myRow,["teamName","name"]);
+  $("kTeam").textContent=esc(teamName);
+  const moneyVal=moneyOf(state.money)??moneyOf(pick(state.myTeam,["money","balance"]));
+  $("kMoney").textContent=fmtMoney(moneyVal);
+  const squad=squadOf(state.myTeam);
+  const lineupArr=asArray(state.lineup,["lineup","players","data","elements"]).filter(isObj);
+  const squadRows=(squad.length?squad:lineupArr).map(p=>playerOf(p));
+  state.squadRows=squadRows;
+  const values=squadRows.map(p=>Number(p.value)).filter(n=>isFinite(n));
+  $("kValue").textContent=values.length?fmtMoney(values.reduce((a,b)=>a+b,0)):"—";
+  $("kPoints").textContent=esc(pick(myRow,["points","totalPoints","score"])??pick(state.myTeam,["points","totalPoints"]));
+  table($("squadBox"),["Jugador","Pos.","Equipo","Valor","Puntos"],squadRows.map(p=>({cells:[p.name,p.position,p.team,fmtMoney(p.value),p.points]})));
+  const reset=marketResetTime();
+  $("marketReset").textContent=reset?("Reinicio del mercado (hora más repetida entre los libres): "+fmtDate(reset)):"Hora de reinicio: —";
+  table($("marketBox"),["Jugador","Pos.","Precio salida","Puja actual","Cierra","Pujas","Ofertas","Vendedor"],state.market.map(m=>{
+    const p=playerOf(m),b=bidInfo(m);
+    const seller=nameOf(sellerOf(m))??(m.discr==="marketPlayerTeam"?"Un equipo":(isFreeMarket(m)?"Mercado (libre)":undefined));
+    return{cells:[p.name,p.position,fmtMoney(m.salePrice??p.value),b.amount!=null?fmtMoney(b.amount):(b.id!=null?"Puja registrada":undefined),fmtDate(m.expirationDate),m.numberOfBids,m.numberOfOffers,seller]};
+  }));
+  table($("historyBox"),["Jugador","Precio","Fecha","Tipo"],state.history.slice(0,20).map(h=>{
+    const p=playerOf(h);
+    return{cells:[p.name??nameOf(h.player)??pick(h,["description","type"]),fmtMoney(pick(h,["price","amount","salePrice","money"])??p.value),fmtDate(pick(h,["date","createdAt","expirationDate"])),pick(h,["type","discr","action"])]};
+  }));
+  const offerRows=[];
+  state.offers.forEach(o=>{
+    const p=playerOf(o.market);
+    if(!o.offers.length){const b=bidInfo(o.market);offerRows.push({cells:[p.name,fmtMoney(o.market.salePrice),b.amount!=null?("Puja: "+fmtMoney(b.amount)):(b.id!=null?"Puja registrada":"Sin ofertas visibles"),"—"]});}
+    o.offers.forEach(of=>offerRows.push({cells:[p.name,fmtMoney(o.market.salePrice),fmtMoney(pick(of,["amount","offer","price","money"])),nameOf(of.team||of.bidderTeam)??pick(of,["teamName","managerName"])]}));
+  });
+  table($("offersBox"),["Mi jugador","Precio salida","Oferta","De"],offerRows);
+  table($("standingBox"),["#","Equipo","Mánager","Puntos","Valor","Dinero"],state.standing.map((r,i)=>{
+    const tid=teamIdOf(r);
+    const teamInfo=(tid?state.teams.find(t=>teamIdOf(t)===tid):null)||{};
+    const money=tid&&state.rivalMoney[tid]!=null?state.rivalMoney[tid]:(tid&&String(tid)===String(state.myTeamId)?moneyVal:null);
+    const tName=nameOf(r.team)??pick(r,["teamName","name"])??nameOf(teamInfo)??pick(teamInfo,["teamName"]);
+    return{cells:[pick(r,["position","rank"])??(i+1),tName,nameOf(r.manager)??pick(r,["managerName","userName"])??nameOf(teamInfo.manager)??pick(teamInfo,["managerName"]),pick(r,["points","totalPoints","score"]),fmtMoney(pick(r,["teamValue","value"])??pick(r.team,["value","teamValue"])??pick(teamInfo,["teamValue","value"])),fmtMoney(money)],
+      _click:tid?()=>loadRival(tid,tName):null};
+  }));
+  const cal=asArray(state.calendar,["calendar","matches","data","elements"]).filter(isObj);
+  table($("weekBox"),["Partido","Fecha"],cal.length?cal.map(m=>({cells:[
+    esc(nameOf(m.local||m.homeTeam)??pick(m,["localName","home"]))+" — "+esc(nameOf(m.visitor||m.awayTeam)??pick(m,["visitorName","away"])),
+    fmtDate(pick(m,["date","matchDate","startDate"]))
+  ]})):[{cells:["Jornada actual: "+esc(weekNum),fmtDate(pick(state.week,["startDate","date"]))]}]);
+  table($("activityBox"),["Actividad","Fecha"],state.activity.slice(0,20).map(a=>{
+    if(typeof a==="string")return{cells:[a,"—"]};
+    return{cells:[
+      pick(a,["description","text","type","action"])??JSON.stringify(a).slice(0,120),
+      fmtDate(pick(a,["date","createdAt","timestamp"]))
+    ]};
+  }));
+  renderPlan(squadRows,moneyVal);
+}
+function renderPlan(squadRows,moneyVal){
+  const ul=$("planList");clear(ul);
+  const items=[];
+  const offerCount=state.offers.reduce((s,o)=>s+o.offers.length,0);
+  if(offerCount)items.push("Tienes "+offerCount+" oferta(s) por tus jugadores en mercado: revísalas antes de que cierren.");
+  else if(state.offers.length)items.push("Tus jugadores en mercado aún no tienen ofertas visibles.");
+  const soon=state.market.filter(m=>{
+    const d=parseDate(m.expirationDate);
+    if(!d)return false;
+    const diff=d-Date.now();
+    return diff>0&&diff<6*3600*1000;
+  });
+  if(soon.length)items.push(soon.length+" jugador(es) del mercado cierran en menos de 6 horas: "+soon.slice(0,4).map(m=>esc(playerOf(m).name)).join(", ")+".");
+  const dropping=squadRows.filter(p=>p.trend!=null&&isFinite(Number(p.trend))&&Number(p.trend)<0);
+  if(dropping.length)items.push("Bajando de valor (según el dato recibido): "+dropping.map(p=>esc(p.name)).join(", ")+".");
+  if(moneyVal!=null)items.push(moneyVal<0?"Ojo: estás en negativo ("+fmtMoney(moneyVal)+"). Prioriza vender antes de pujar.":"Dinero disponible: "+fmtMoney(moneyVal)+".");
+  const need={"Portero":2,"Defensa":5,"Centrocampista":5,"Delantero":3};
+  Object.entries(need).forEach(([pos,n])=>{
+    const have=squadRows.filter(p=>p.position===pos).length;
+    if(squadRows.length&&have<n)items.push("Hueco en "+pos+": tienes "+have+" de "+n+" recomendados.");
+  });
+  if(!state.myTeamId)items.push("No pude identificar tu equipo en esta liga con los datos recibidos; plantilla y dinero pueden salir vacíos.");
+  if(!items.length)items.push("Sin avisos hoy: revisa el mercado antes del próximo cierre.");
+  items.forEach(t=>ul.appendChild(el("li",t)));
+}
+async function loadRival(teamId,name){
+  const seq=++rivalSeq;
+  const box=$("rivalBox");clear(box);box.appendChild(el("h3","Plantilla de "+esc(name||teamId)));
+  if(demo){box.appendChild(el("p","En demo no hay rivales reales.","mut"));return;}
+  try{
+    const key=String(state.leagueId)+":"+String(teamId);
+    let data=rivalCache.get(key);
+    if(!data){
+      data=await apiGet(CMP+"/leagues/"+encodeURIComponent(state.leagueId)+"/teams/"+encodeURIComponent(teamId));
+      rivalCache.set(key,data);
+    }
+    if(seq!==rivalSeq)return;
+    const rows=squadOf(data).map(p=>playerOf(p));
+    const inner=el("div");box.appendChild(inner);
+    table(inner,["Jugador","Pos.","Equipo","Valor","Puntos"],rows.map(p=>({cells:[p.name,p.position,p.team,fmtMoney(p.value),p.points]})));
+  }catch(e){
+    if(seq!==rivalSeq)return;
+    box.appendChild(el("p","No se pudo cargar ese rival: "+e.message,"bad"));
+  }
+}
+function summaryObject(){
+  const myMoney=moneyOf(state.money)??moneyOf(pick(state.myTeam,["money","balance"]));
+  return{
+    generado:new Date().toISOString(),demo,
+    liga:state.leagueId,jornada:pick(state.week,["weekNumber","number"])??null,
+    equipo:$("kTeam").textContent,dinero:$("kMoney").textContent,valorPlantilla:$("kValue").textContent,puntos:$("kPoints").textContent,
+    plan:[...$("planList").children].map(li=>li.textContent),
+    plantilla:(state.squadRows||[]).map(p=>({nombre:p.name??null,posicion:p.position??null,equipo:p.team??null,valor:p.value??null,puntos:p.points??null,tendencia:p.trend??null})),
+    reinicioMercado:marketResetTime(),
+    mercado:state.market.map(m=>{const x=playerOf(m),b=bidInfo(m);return{nombre:x.name??null,posicion:x.position??null,precioSalida:m.salePrice??null,pujaActual:b.amount,tipo:m.discr??null,libre:isFreeMarket(m),vendedor:nameOf(sellerOf(m))??null,cierra:m.expirationDate??null,pujas:m.numberOfBids??null,ofertas:m.numberOfOffers??null};}),
+    ofertas:state.offers.flatMap(o=>{
+      const p=playerOf(o.market);
+      if(!o.offers.length)return[{jugador:p.name??null,precioSalida:o.market.salePrice??null,oferta:null,de:null}];
+      return o.offers.map(of=>({jugador:p.name??null,precioSalida:o.market.salePrice??null,oferta:pick(of,["amount","offer","price","money"])??null,de:nameOf(of.team||of.bidderTeam)??pick(of,["teamName","managerName"])??null}));
+    }),
+    historialMercado:state.history.slice(0,20).map(h=>{const p=playerOf(h);return{nombre:p.name??null,precio:pick(h,["price","amount","salePrice","money"])??p.value??null,fecha:pick(h,["date","createdAt","expirationDate"])??null,tipo:pick(h,["type","discr","action"])??null};}),
+    clasificacion:state.standing.map(r=>{
+      const tid=teamIdOf(r);
+      return{equipo:nameOf(r.team)??pick(r,["teamName","name"])??null,puntos:pick(r,["points","totalPoints"])??null,
+        dinero:tid&&state.rivalMoney[tid]!=null?state.rivalMoney[tid]:(tid&&String(tid)===String(state.myTeamId)?myMoney:null)};
+    })
+  };
+}
+async function copyText(t,msg){
+  try{
+    if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(t);setStatus(msg,"ok");return;}
+    throw new Error("sin clipboard");
+  }catch(e){
+    const ta=document.createElement("textarea");
+    ta.value=t;ta.style.position="fixed";ta.style.opacity="0";
+    document.body.appendChild(ta);ta.focus();ta.select();
+    let ok=false;
+    try{ok=document.execCommand("copy");}catch(e2){}
+    document.body.removeChild(ta);
+    setStatus(ok?msg:"No se pudo copiar automáticamente en este navegador.",ok?"ok":"warn");
+  }
+}
+function renderDemo(){
+  loadSeq++;rivalSeq++;busyTokens.clear();applyBusy();
+  demo=true;$("demoBanner").classList.remove("hidden");
+  state={me:{id:"demo"},leagues:[{id:"demo",name:"Liga demo (ficticia)"}],leagueId:"demo",
+    standing:[{position:1,team:{id:"r1",name:"Rival Inventado"},manager:{name:"Mánager Ficticio"},points:512,teamValue:118000000},
+              {position:2,team:{id:"me",name:"Equipo Demo de Álvaro"},manager:{name:"Álvaro (demo)"},points:498,teamValue:112000000}],
+    myTeamId:"me",
+    myTeam:{name:"Equipo Demo de Álvaro",players:[
+      {playerMaster:{nickname:"Portero Ficticio",position:1,team:{name:"Club Demo"},marketValue:4200000,points:61}},
+      {playerMaster:{nickname:"Defensa Inventado",position:2,team:{name:"Club Demo"},marketValue:6800000,points:74,valueTrend:-120000}},
+      {playerMaster:{nickname:"Medio de Ejemplo",position:3,team:{name:"Club Ejemplo"},marketValue:12500000,points:96}},
+      {playerMaster:{nickname:"Delantero Demo",position:4,team:{name:"Club Ejemplo"},marketValue:18900000,points:112}}]},
+    money:{money:7350000},lineup:null,
+    market:[
+      {playerMaster:{nickname:"Chollo Ficticio",position:3,marketValue:5400000},salePrice:5400000,expirationDate:new Date(Date.now()+3*3600*1000).toISOString(),numberOfBids:2,numberOfOffers:0,discr:"market"},
+      {playerMaster:{nickname:"Mi Defensa en Venta (demo)",position:2,marketValue:6800000},salePrice:7000000,expirationDate:new Date(Date.now()+20*3600*1000).toISOString(),numberOfBids:1,numberOfOffers:1,discr:"marketPlayerTeam",bid:{id:"bid-demo",amount:7200000},sellerTeam:{id:"me",name:"Equipo Demo de Álvaro"},playerTeamId:"demo1"}],
+    history:[{playerMaster:{nickname:"Fichaje Ficticio"},price:3100000,date:new Date(Date.now()-86400000).toISOString(),type:"compra (demo)"}],
+    offers:[{market:{playerMaster:{nickname:"Mi Defensa en Venta (demo)"},salePrice:7000000},offers:[{amount:7200000,team:{name:"Rival Inventado"}}]}],
+    week:{weekNumber:99},calendar:[{local:{name:"Equipo Ficticio A"},visitor:{name:"Equipo Ficticio B"},date:new Date(Date.now()+86400000).toISOString()}],
+    activity:[{description:"Actividad ficticia de ejemplo",date:new Date().toISOString()}],players:[],teams:[{id:"r1",name:"Rival Inventado"},{id:"me",name:"Equipo Demo de Álvaro"}],rivalMoney:{r1:12300000},squadRows:[]};
+  cachedPlayerIndex=null;rivalCache.clear();clear($("rivalBox"));
+  renderLeagueSelect();render();
+  $("sessionPill").textContent="Modo demo (sin sesión)";
+  setStatus(storeGet(LS.token)
+    ?"Modo demo activo: datos ficticios. Tu sesión real sigue guardada; pulsa «Actualizar datos» para volver a ella."
+    :"Modo demo activo: datos ficticios, sin conectar tu cuenta.","warn");
+}
+$("btnLogin").addEventListener("click",()=>startLogin().catch(e=>setStatus(e.message,"bad")));
+$("btnExchange").addEventListener("click",exchange);
+$("btnLogout").addEventListener("click",logout);
+$("btnDemo").addEventListener("click",renderDemo);
+$("btnReload").addEventListener("click",()=>{
+  if(demo&&storeGet(LS.token)){
+    demo=false;$("demoBanner").classList.add("hidden");resetDataView();
+    $("sessionPill").textContent="Sesión guardada en este navegador";
+  }
+  loadAll();
+});
+$("leagueSelect").addEventListener("change",e=>{
+  state.leagueId=e.target.value;
+  rivalCache.clear();clear($("rivalBox"));
+  if(demo)return;
+  storeSet(LS.league,state.leagueId);
+  loadLeague().catch(err=>setStatus(err.message,"bad"));
+});
+$("btnSaveProxy").addEventListener("click",()=>{
+  const v=$("proxyInput").value.trim().replace(/\/+$/,"");
+  if(v){
+    let u=null;
+    try{u=new URL(v);}catch(e){}
+    if(!u||u.protocol!=="https:"||u.username||u.password||u.search||u.hash){
+      setStatus("La URL del proxy debe ser https://… sin usuario, contraseña, parámetros ni #. Ejemplo: https://tu-proxy.tu-cuenta.workers.dev","warn");
+      return;
+    }
+  }
+  if(v)storeSet(LS.proxy,v);else storeRemove(LS.proxy);
+  setStatus(v?"Proxy guardado en este navegador.":"Proxy quitado; llamadas directas a LaLiga.","ok");
+  if(!demo&&storeGet(LS.token))loadAll();
+});
+$("btnClearProxy").addEventListener("click",()=>{
+  $("proxyInput").value="";storeRemove(LS.proxy);setStatus("Proxy quitado.","ok");
+  if(!demo&&storeGet(LS.token))loadAll();
+});
+$("btnCopyWorker").addEventListener("click",()=>copyText(WORKER_CODE,"Código del Worker copiado."));
+$("btnSaveToken").addEventListener("click",()=>{
+  const t=$("tokenInput").value.trim().replace(/^Bearer\s+/i,"").replace(/\s+/g,"");
+  if(!t){setStatus("Pega primero un token.","warn");return;}
+  storeSet(LS.token,t);$("tokenInput").value="";
+  demo=false;$("demoBanner").classList.add("hidden");resetDataView();
+  $("sessionPill").textContent="Sesión guardada en este navegador";
+  loadAll();
+});
+$("btnExportText").addEventListener("click",()=>{
+  const s=summaryObject();
+  const plan=s.plan.length?s.plan:["Sin avisos"];
+  const mercado=s.mercado.length?s.mercado.map(m=>"- "+esc(m.nombre)+" ("+esc(m.posicion)+") "+fmtMoney(m.precioSalida)+(m.pujaActual!=null?", puja "+fmtMoney(m.pujaActual):"")+", cierra "+fmtDate(m.cierra)).join("\n"):"- Sin jugadores en mercado";
+  const ofertas=s.ofertas.length?s.ofertas.map(o=>"- "+esc(o.jugador)+": "+(o.oferta!=null?fmtMoney(o.oferta)+" de "+esc(o.de):"sin ofertas visibles")).join("\n"):"- Ninguna";
+  const clasif=s.clasificacion.length?s.clasificacion.map((r,i)=>(i+1)+". "+esc(r.equipo)+" — "+esc(r.puntos)+" pts, dinero "+fmtMoney(r.dinero)).join("\n"):"- Sin datos";
+  const txt="Resumen Fantasy (solo lectura)"+(s.demo?" — DEMO ficticio":"")+"\nEquipo: "+s.equipo+" | Dinero: "+s.dinero+" | Valor: "+s.valorPlantilla+" | Puntos: "+s.puntos+"\nPlan:\n- "+plan.join("\n- ")+"\nOfertas por mis jugadores:\n"+ofertas+"\nMercado:\n"+mercado+"\nClasificación:\n"+clasif;
+  copyText(txt,"Resumen copiado (sin token). Pégaselo a Luna.");
+});
+$("btnExportJson").addEventListener("click",()=>{
+  const blob=new Blob([JSON.stringify(summaryObject(),null,2)],{type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download="resumen-fantasy.json";
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+});
+$("proxyInput").value=storeGet(LS.proxy)||"";
+if(storeGet(LS.token)){$("sessionPill").textContent="Sesión guardada en este navegador";loadAll();}
+</script>
+</body>
+</html>
