@@ -381,7 +381,7 @@ div.act{cursor:default}
 .xicol .xp-row{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:600;padding:3px 0;min-width:0}
 .xicol .xp-row span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .xicol .xp-row b{color:var(--amb);flex:none}
-/* ===== sección Luna (chatbot IA + experto local) ===== */
+/* ===== sección Luna (solo Luna IA) ===== */
 .lunacard{background:linear-gradient(150deg,#141033,#0a111b 72%);border:1px solid #352a6b;border-radius:20px;padding:14px 16px;margin:2px 0 12px}
 .lunacard .lt{font-weight:800;font-size:16px}
 .lunacard .ls{color:var(--mut);font-weight:600;font-size:13.5px;line-height:1.45;margin-top:4px}
@@ -393,7 +393,6 @@ div.act{cursor:default}
 .bubble p{margin:5px 0}
 .bubble.me{align-self:flex-end;background:#123524;border:1px solid #1d4d36;border-bottom-right-radius:6px}
 .bubble.luna{align-self:flex-start;background:#171038;border:1px solid #352a6b;border-bottom-left-radius:6px}
-.bubble.local{align-self:flex-start;background:var(--card2);border:1px solid var(--line);border-bottom-left-radius:6px;color:#c9d8e8}
 .chatstatus{color:var(--mut);font-weight:700;font-size:13px;margin:0 2px 10px;min-height:18px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
 .chips button{background:#14202f;border:1.5px solid #33507a;color:var(--txt);font-weight:700;border-radius:999px;padding:9px 14px;min-height:42px}
@@ -2635,131 +2634,6 @@ if(IS_NATIVE){
     return scored.slice(0, limit || 5);
   }
 
-  /* ---------- chatbot local experto (sin API externa) ---------- */
-  function findPlayersInText(text, players) {
-    var t = " " + norm(text) + " ", hits = [];
-    players.forEach(function (p) {
-      if (!p.key) return;
-      var score = 0;
-      if (t.indexOf(" " + p.key + " ") >= 0) score = 100 + p.key.length;
-      else {
-        var parts = p.key.split(" ").filter(function (w) { return w.length >= 4; });
-        var last = parts[parts.length - 1];
-        if (last && t.indexOf(" " + last + " ") >= 0) score = 50 + last.length;
-        else if (parts.some(function (w) { return t.indexOf(" " + w + " ") >= 0; })) score = 30;
-      }
-      if (score) hits.push({ p: p, score: score });
-    });
-    hits.sort(function (a, b) { return b.score - a.score; });
-    var seen = {}, out = [];
-    hits.forEach(function (h) { if (!seen[h.p.key]) { seen[h.p.key] = 1; out.push(h.p); } });
-    return out;
-  }
-  function playerLine(p, players) {
-    var v = verdict(p, players);
-    return p.name + " (" + (p.position || "—") + (p.team ? ", " + p.team : "") + "): " + fmtMoney(p.value) +
-      (p.trend != null ? ", hoy " + fmtSignedMoney(p.trend) : "") +
-      (v.xp.xp != null ? ", esperados ~" + fmtNum(v.xp.xp) + " pts" : "") +
-      (p.mine ? " [tu plantilla]" : p.inMarket ? " [en mercado, salida " + fmtMoney(p.salePrice) + "]" : "") + ".";
-  }
-  function ask(question, players) {
-    players = players || collectPlayers();
-    var q = norm(question), found = findPlayersInText(question, players);
-    var lines = [], focus = null;
-    if (!players.length) return { lines: ["Todavía no hay datos cargados: conecta tu cuenta o entra en modo demo y pregúntame otra vez."], player: null };
-    if (/^(hola|buenas|hey)\b/.test(q) || /ayuda|que puedes|que sabes/.test(q)) {
-      lines = ["Soy tu experto local: respondo solo con los datos cargados en esta página, sin enviar nada fuera (ni tu token).",
-        "Prueba: «¿vendo a X?», «¿compro a X?», «mejor once», «chollos», «¿quién sube?», «¿quién baja?», «compara X y Y», «próximo partido de X», «qué hago hoy», «cuánto dinero tengo»."];
-    } else if (/mejor once|alineacion|a quien pongo|once titular|capitan/.test(q)) {
-      var xi = bestXI(players);
-      lines.push("Mejor once por puntos esperados (" + xi.formation + ", ~" + fmtNum(xi.total) + " pts):");
-      ["Portero", "Defensa", "Centrocampista", "Delantero"].forEach(function (pos) {
-        var names = xi.xi.filter(function (x) { return x.p.position === pos; })
-          .map(function (x) { return x.p.name + " (" + fmtNum(x.xp) + ")"; });
-        if (names.length) lines.push(pos + ": " + names.join(", ") + ".");
-      });
-      var cap = xi.xi.slice().sort(function (a, b) { return b.xp - a.xp; })[0];
-      if (cap) lines.push("Capitán (Premium): " + cap.p.name + ", el de mayor esperado; si persigues al líder, el de más techo es un delantero titular.");
-      if (!xi.complete) lines.push("Ojo: tu plantilla cargada no da para un once completo; mira los chollos para tapar huecos.");
-      lines.push("Recuerda: saldo positivo y once guardado antes del primer partido, o 0 puntos.");
-    } else if (/chollo|ganga|barato|fichaje|a quien ficho|que compro/.test(q)) {
-      var ch = chollos(players, 5);
-      if (!ch.length) lines.push("No hay jugadores en el mercado cargado ahora mismo.");
-      else {
-        lines.push("Chollos del mercado (criterio EXPERTO: <6 M€, media ≥3, titular probable, no bajando):");
-        ch.forEach(function (c, i) {
-          lines.push((i + 1) + ". " + playerLine(c.p, players) + (c.strict ? " Cumple el perfil chollo." : " No cumple todo el perfil; es lo mejor que hay."));
-        });
-        focus = ch[0].p;
-      }
-    } else if (/quien sube|subiendo|alcista|tendencia/.test(q) && !found.length) {
-      var up = players.filter(function (p) { return p.trend > 0; }).sort(function (a, b) { return b.trend - a.trend; }).slice(0, 6);
-      lines.push(up.length ? "Subiendo hoy (de tus datos cargados):" : "Nadie sube hoy en los datos cargados (o la API no trae tendencia).");
-      up.forEach(function (p) { lines.push("• " + playerLine(p, players) + " → " + verdict(p, players).accion + "."); });
-    } else if (/quien baja|bajando|bajista/.test(q) && !found.length) {
-      var down = players.filter(function (p) { return p.trend < 0; }).sort(function (a, b) { return a.trend - b.trend; }).slice(0, 6);
-      lines.push(down.length ? "Bajando hoy:" : "Nadie baja hoy en los datos cargados (o la API no trae tendencia).");
-      down.forEach(function (p) { lines.push("• " + playerLine(p, players) + " → " + verdict(p, players).accion + "."); });
-    } else if (/dinero|saldo|presupuesto|cuanto tengo/.test(q)) {
-      var money = myMoney(), squad = mySquad(players);
-      var value = squad.reduce(function (s, p) { return s + (p.value || 0); }, 0);
-      lines.push("Dinero: " + fmtMoney(money) + ". Valor de tu plantilla cargada: " + fmtMoney(value || null) + " (" + squad.length + " jugadores).");
-      if (money != null && money < 0) lines.push("Estás en negativo: vende antes de la jornada o puntúas 0. La deuda (hasta 20%) solo sirve para pujar.");
-      else lines.push("Reserva orientativa: 5-15% del presupuesto sin gastar para oportunidades (EXPERTO §6).");
-    } else if (/oferta/.test(q)) {
-      var st = gState(), offers = (st && st.offers) || [];
-      var n = offers.reduce(function (s, o) { return s + ((o.offers || []).length); }, 0);
-      lines.push(n ? "Tienes " + n + " oferta(s) por tus jugadores en mercado: míralas en la tarjeta de ofertas antes de que cierren (caducan a 3 días)."
-                   : "Sin ofertas visibles por tus jugadores ahora mismo.");
-    } else if (/que hago hoy|plan|resumen/.test(q)) {
-      var mine = mySquad(players);
-      var acts = mine.map(function (p) { return { p: p, v: verdict(p, players) }; });
-      ["VENDER HOY", "VENDER MAÑANA"].forEach(function (a) {
-        var list = acts.filter(function (x) { return x.v.accion === a; });
-        if (list.length) lines.push(a + ": " + list.map(function (x) { return x.p.name; }).join(", ") + ".");
-      });
-      var buys = chollos(players, 3).filter(function (c) { return c.strict; });
-      if (buys.length) lines.push("Chollos a mirar: " + buys.map(function (c) { return c.p.name + " (" + fmtMoney(c.precio) + ")"; }).join(", ") + ".");
-      var money2 = myMoney();
-      if (money2 != null && money2 < 0) lines.push("Prioridad: salir del negativo (" + fmtMoney(money2) + ") antes de la jornada.");
-      if (!lines.length) lines.push("Día tranquilo: nadie pide venta urgente. Revisa el mercado antes del cierre y confirma onces.");
-      lines.push("Los valores cambian ~00:15: «vender mañana» = cobrar la subida de esta noche y vender después.");
-    } else if (/compara|mejor.*o\b/.test(q) && found.length >= 2) {
-      found.slice(0, 2).forEach(function (p) {
-        var v = verdict(p, players);
-        lines.push(playerLine(p, players) + " Veredicto: " + v.accion + " (confianza " + v.confianza + ").");
-      });
-      var a = expectedPoints(found[0], players).xp || 0, b = expectedPoints(found[1], players).xp || 0;
-      lines.push("Por puntos esperados gana " + (a >= b ? found[0].name : found[1].name) + " (" + fmtNum(Math.max(a, b)) + " vs " + fmtNum(Math.min(a, b)) + ").");
-      focus = found[0];
-    } else if (/proximo partido|calendario|contra quien|cuando juega/.test(q) && found.length) {
-      focus = found[0];
-      var next = nextMatches(focus);
-      lines.push(playerLine(focus, players));
-      if (next.length) next.forEach(function (m) {
-        lines.push("Próximo: " + (m.home ? "en casa vs " : "fuera vs ") + m.rival + ", " + fmtDate(m.date) + ".");
-      });
-      else lines.push("No sale su equipo en el calendario cargado (Fantasy + público).");
-      lines.push("Calendario duro de 3+ rivales = vender antes; racha fácil = comprar ~2 jornadas antes (EXPERTO §7).");
-    } else if (found.length) {
-      focus = found[0];
-      var v2 = verdict(focus, players);
-      var intent = /vend/.test(q) ? "vender" : /compr|fich|puj|clausul/.test(q) ? "comprar" : null;
-      lines.push(playerLine(focus, players));
-      lines.push("Veredicto: " + v2.accion + " (confianza " + v2.confianza + ").");
-      v2.razones.forEach(function (r) { lines.push("• " + r); });
-      v2.xp.detalle.forEach(function (r) { lines.push("• " + r); });
-      var nm = nextMatches(focus)[0];
-      if (nm) lines.push("Próximo partido: " + (nm.home ? "en casa vs " : "fuera vs ") + nm.rival + ", " + fmtDate(nm.date) + ".");
-      if (intent === "comprar" && focus.mine) lines.push("Ya es tuyo: no hay que comprarlo.");
-      if (intent === "vender" && !focus.mine) lines.push("No está en tu plantilla cargada, así que no puedes venderlo; el veredicto vale como señal de mercado.");
-      if (focus.clause != null) lines.push("Cláusula: " + fmtMoney(focus.clause) + (focus.value && focus.clause < focus.value * 1.2 ? " — pegada al valor: ojo, te lo pueden clausular; valora blindaje ~48 h antes del primer partido." : "."));
-    } else {
-      lines = ["No he encontrado ese jugador en tu plantilla/mercado cargados. Prueba con el nombre tal cual sale en la tabla, o pregunta «chollos», «mejor once» o «qué hago hoy»."];
-    }
-    return { lines: lines, player: focus };
-  }
-
   /* ---------- UI inyectada (sin tocar index.html) ---------- */
   function el(tag, text, cls) {
     var n = document.createElement(tag);
@@ -2768,7 +2642,7 @@ if(IS_NATIVE){
     return n;
   }
   function clear(node) { while (node && node.firstChild) node.removeChild(node.firstChild); }
-  var ui = { built: false, signature: "", selectedKey: "", chatLog: null, chatInput: null, detailBox: null, verdictBox: null, select: null };
+  var ui = { built: false, signature: "", selectedKey: "", detailBox: null, verdictBox: null, select: null };
 
   function renderDetail(p, players) {
     var box = ui.detailBox; if (!box) return;
@@ -2860,20 +2734,6 @@ if(IS_NATIVE){
     }
     renderVerdicts(players);
   }
-  function chatSay(who, lines, player, players) {
-    if (!ui.chatLog) return;
-    var wrap = el("div", null, "card");
-    wrap.style.margin = "8px 0"; wrap.style.padding = "10px 12px";
-    wrap.appendChild(el("strong", who));
-    lines.forEach(function (l) { wrap.appendChild(el("p", l)); });
-    if (player) {
-      var spark = el("div", null, "trendChart"); spark.innerHTML = sparklineSVG(priceSeries(player));
-      wrap.appendChild(spark);
-      wrap.appendChild(el("p", "Serie: " + priceSeries(player).source + ".", "sub"));
-    }
-    ui.chatLog.appendChild(wrap);
-    wrap.scrollIntoView({ block: "nearest" });
-  }
   function buildUI() {
     if (ui.built || typeof document === "undefined") return;
     var grid = document.getElementById("dataGrid");
@@ -2897,28 +2757,6 @@ if(IS_NATIVE){
     ui.verdictBox = el("div"); card.appendChild(ui.verdictBox);
     grid.appendChild(card);
 
-    var chat = el("section", null, "card wide"); chat.id = "expertChatCard";
-    chat.appendChild(el("h2", "Pregunta al experto"));
-    chat.appendChild(el("p", "Chatbot local sin API externa: responde con tu plantilla y tu mercado cargados. Tu token nunca se envía a terceros.", "sub"));
-    ui.chatLog = el("div"); chat.appendChild(ui.chatLog);
-    var chips = el("div", null, "row");
-    ["Qué hago hoy", "Mejor once", "Chollos", "¿Quién sube?", "¿Quién baja?"].forEach(function (txt) {
-      var b = el("button", txt, "sec"); b.type = "button";
-      b.addEventListener("click", function () { submitChat(txt); });
-      chips.appendChild(b);
-    });
-    chat.appendChild(chips);
-    ui.chatInput = el("input");
-    ui.chatInput.id = "expertChatInput";
-    ui.chatInput.placeholder = "Ej.: ¿vendo a …? · ¿compro a …? · compara X y Y";
-    ui.chatInput.setAttribute("aria-label", "Pregunta al experto");
-    chat.appendChild(ui.chatInput);
-    var send = el("button", "Preguntar"); send.type = "button";
-    send.addEventListener("click", function () { submitChat(ui.chatInput.value); });
-    ui.chatInput.addEventListener("keydown", function (e) { if (e.key === "Enter") submitChat(ui.chatInput.value); });
-    chat.appendChild(send);
-    grid.appendChild(chat);
-
     refreshAnalysis();
     // El panel principal repinta squadBox/marketBox/status al cargar: ahí refrescamos.
     if (typeof MutationObserver !== "undefined") {
@@ -2932,15 +2770,6 @@ if(IS_NATIVE){
       });
     }
   }
-  function submitChat(text) {
-    text = String(text || "").trim();
-    if (!text) return;
-    var players = collectPlayers();
-    chatSay("Tú", [text], null, players);
-    var ans = ask(text, players);
-    chatSay("Experto", ans.lines, ans.player, players);
-    if (ui.chatInput) ui.chatInput.value = "";
-  }
   if (typeof document !== "undefined") {
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", buildUI);
     else buildUI();
@@ -2950,7 +2779,7 @@ if(IS_NATIVE){
     collectPlayers: collectPlayers, priceSeries: priceSeries, sparklineSVG: sparklineSVG,
     fetchHistory: fetchHistory,
     expectedPoints: expectedPoints, nextMatches: nextMatches, verdict: verdict,
-    bestXI: bestXI, chollos: chollos, ask: ask, refresh: refreshAnalysis
+    bestXI: bestXI, chollos: chollos, refresh: refreshAnalysis
   };
   if (typeof window !== "undefined") window.FantasyFeatures = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
@@ -3343,9 +3172,19 @@ function buildPlan(data){
   var sells=squad.filter(function(p){return p.verdict&&/^VENDER/.test(p.verdict.accion)})
     .map(function(p){return {p:p,proj:planProjection(p)}})
     .sort(function(a,b){return (a.p.verdict.accion==="VENDER HOY"?0:1)-(b.p.verdict.accion==="VENDER HOY"?0:1)||(a.proj.manana||0)-(b.proj.manana||0)});
-  /* cláusulas mías en riesgo */
+  /* cláusulas mías en riesgo: solo titulares de verdad. A un suplente
+     (p. ej. el segundo portero teniendo al titular) no se le blinda. */
+  function shieldWorthy(p){
+    if(xiKeys[p.key])return true;
+    var betterSamePos=squad.some(function(q){return q.key!==p.key&&q.pos===p.pos&&
+      ((q.esperado||0)>(p.esperado||0)||(q.titular||0)>(p.titular||0))});
+    if(p.pos==="POR"&&betterSamePos)return false;
+    if(betterSamePos&&((p.titular!=null&&p.titular<70)||(p.esperado!=null&&p.esperado<3.5)))
+      return false;
+    return true;
+  }
   var myClauses=squad.map(function(p){return {p:p,info:clauseInfo(p,firstMatch,purchases)}})
-    .filter(function(x){return x.info.clause!=null});
+    .filter(function(x){return x.info.clause!=null&&shieldWorthy(x.p)});
   var atRisk=myClauses.filter(function(x){
     var i=x.info;
     return (i.active!==false)&&(i.ratio!=null&&i.ratio<1.45)&&
@@ -3963,7 +3802,7 @@ function verdictHTML(p){
   var razones=(v.razones||[]).concat(v.xp&&v.xp.detalle?v.xp.detalle:[]);
   return '<div class="verdict" id="verdict"><h3>'+esc(titulo)+" · confianza "+esc(v.confianza)+"</h3><ul>"+
     razones.map(function(r){return "<li>"+esc(r)+"</li>"}).join("")+"</ul>"+
-    '<button class="widebtn" id="btnAskExpert">Preguntar al experto por '+esc(p.name)+"</button></div>";
+    '<button class="widebtn" id="btnAskExpert">Preguntar a Luna por '+esc(p.name)+"</button></div>";
 }
 function planHTML(p){
   var v=p.verdict||{accion:"VIGILAR",razones:[],confianza:"baja"};
@@ -4163,13 +4002,11 @@ function loadRival(teamId,name){
     renderAll(true);
   });
 }
-/* el análisis experto vive en ajustes; el chatbot tiene sección propia (Luna) */
+/* el análisis experto vive en ajustes; el chat es solo Luna IA, en su sección */
 function adoptExpert(){
   var slot=$("#expertSlot");if(!slot)return;
   var card=document.getElementById("expertCard");
   if(card&&card.parentNode!==slot)slot.appendChild(card);
-  var chat=document.getElementById("expertChatCard");
-  if(chat&&chat.parentNode)chat.parentNode.removeChild(chat);
 }
 function goPanel(id){
   var i=PANELS.findIndex(function(p){return p.id===id});
@@ -4179,14 +4016,14 @@ function goPanel(id){
 }
 
 
-/* ---------- sección Luna: chatbot IA (buzón cifrado) + experto local ----------
+/* ---------- sección Luna: solo Luna IA (buzón cifrado) ----------
    Canal seguro sin clave expuesta: la app cifra {pregunta+contexto} con un
    código Luna de 16 caracteres que solo conocen Álvaro y Luna (PBKDF2+AES-GCM,
    mismo esquema que la sincronización) y lo sube a Supabase Storage. Luna lo
    lee con luna-bridge.mjs, responde y sube la respuesta cifrada con el mismo
    código; la app la descarga y la muestra. En el código público no hay ninguna
    clave de IA ni token: la publishable key de Supabase ya es pública y el
-   contenido va cifrado. El experto local responde al instante mientras tanto. */
+   contenido va cifrado. Solo responde Luna: al enviar queda esperando su respuesta. */
 var LUNA_CODE_KEY="fantasy_alvaro_luna_code";
 var LUNA_CHAT_KEY="fantasy_alvaro_luna_chat";
 var LUNA_PENDING_KEY="fantasy_alvaro_luna_pending";
@@ -4204,7 +4041,8 @@ function lunaCode(){
 }
 function lunaCodeFmt(c){return c.replace(/(.{4})(?=.)/g,"$1-")}
 function lunaMsgs(){
-  try{return JSON.parse(localStorage.getItem(LUNA_CHAT_KEY)||"[]")}catch(e){return[]}
+  try{return JSON.parse(localStorage.getItem(LUNA_CHAT_KEY)||"[]")
+    .filter(function(m){return m&&m.who!=="local"})}catch(e){return[]}
 }
 function lunaSaveMsgs(msgs){
   try{localStorage.setItem(LUNA_CHAT_KEY,JSON.stringify(msgs.slice(-40)))}catch(e){}
@@ -4216,9 +4054,9 @@ function lunaAddMsg(who,text){
 }
 function lunaBubble(who,text){
   var d=document.createElement("div");
-  d.className="bubble "+(who==="me"?"me":who==="luna"?"luna":"local");
+  d.className="bubble "+(who==="me"?"me":"luna");
   var w=document.createElement("span");w.className="who";
-  w.textContent=who==="me"?"Tú":who==="luna"?"Luna 🌙":"Experto local · al instante";
+  w.textContent=who==="me"?"Tú":"Luna 🌙";
   d.appendChild(w);
   String(text).split(/\n+/).forEach(function(line){
     if(!line.trim())return;
@@ -4271,7 +4109,7 @@ function ensureLunaPanel(data){
   panel.innerHTML=
     '<h2 class="sec">Pregunta a Luna 🌙 <span class="hint">IA con tu contexto</span></h2>'+
     '<div class="lunacard"><div class="lt">Luna responde con tu plantilla y tu mercado</div>'+
-    '<div class="ls">Tu pregunta y el contexto de tu liga se envían <b>cifrados</b> con tu código Luna (sin claves en la app, sin tu token). El experto local te responde al instante y la respuesta de Luna llega aquí en cuanto la conteste.</div>'+
+    '<div class="ls">Tu pregunta y el contexto de tu liga se envían <b>cifrados</b> con tu código Luna (sin claves en la app, sin tu token). Solo te responde Luna: tu pregunta queda esperando aquí hasta que la conteste.</div>'+
     '<div class="lcode">Código para Luna: '+esc(lunaCodeFmt(code))+'</div>'+
     '<button type="button" id="btnCopyLunaCode">Copiar código para pasárselo a Luna</button></div>'+
     '<div class="chips" id="lunaChips"></div>'+
@@ -4319,33 +4157,20 @@ function submitLunaChat(text){
   ensureLunaPanel(lunaData||collect());
   lunaAddMsg("me",text);
   var data=lunaData||collect();
-  /* 1) experto local al instante */
-  try{
-    if(/plan de hoy|plan completo/i.test(text)){
-      var pl=buildPlan(data);
-      lunaAddMsg("local",pl.headline+". "+pl.sub+"\n"+
-        pl.actions.map(function(a){return "• "+a.kind+": "+a.title}).join("\n"));
-    }
-    var ff=FF();
-    if(ff&&ff.ask&&!/plan de hoy|plan completo/i.test(text)){
-      var ans=ff.ask(text,data.all);
-      if(ans&&ans.lines&&ans.lines.length)lunaAddMsg("local",ans.lines.join("\n"));
-    }
-  }catch(e){}
-  /* 2) pregunta cifrada a Luna */
+  /* Solo Luna IA: sin respuesta local, queda esperando la suya. */
   if(typeof pairUpload!=="function"||!crypto.subtle){
-    lunaStatus("Sin canal cifrado en este dispositivo (falta HTTPS): te queda la respuesta local.");
+    lunaStatus("No se pudo enviar a Luna: falta canal cifrado en este dispositivo (HTTPS). Vuelve a intentarlo desde la app o la web.");
     return;
   }
   var id="q"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
   var payload={id:id,at:Date.now(),contexto:lunaContext(data,text)};
-  lunaStatus("Enviando tu pregunta a Luna cifrada…");
+  lunaStatus("Esperando a Luna 🌙…");
   pairUpload(lunaCode(),payload,"luna").then(function(){
     try{localStorage.setItem(LUNA_PENDING_KEY,JSON.stringify({id:id,at:Date.now()}))}catch(e){}
-    lunaStatus("Pregunta enviada a Luna 🌙 Esperando su respuesta aquí…");
+    lunaStatus("Esperando a Luna 🌙… Su respuesta aparecerá aquí.");
     lunaPollAnswer(id);
   }).catch(function(e){
-    lunaStatus("No se pudo enviar a Luna ("+(e&&e.message?e.message:"sin conexión")+"). La respuesta local de arriba vale mientras tanto.");
+    lunaStatus("No se pudo enviar a Luna ("+(e&&e.message?e.message:"sin conexión")+"). Vuelve a intentarlo.");
   });
 }
 function lunaPollAnswer(id){
