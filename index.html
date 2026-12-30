@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https:; img-src https: data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https:; img-src https: data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>Fantasy Álvaro — solo lectura</title>
 <style>
 :root{--bg:#0d1117;--card:#161b22;--card2:#1c2330;--tx:#e6edf3;--mut:#9aa7b4;--ac:#3fb950;--ac2:#58a6ff;--warn:#d29922;--bad:#f85149;--bd:#30363d}
@@ -105,16 +105,21 @@ ul{margin:.4em 0;padding-left:1.2em}li{margin:.35em 0}.kpi{display:grid;grid-tem
 <footer class="sub"><p>Token guardado solo en <code>localStorage</code> de este navegador. «Borrar sesión» lo elimina. Esta página no hace ninguna operación de escritura en Fantasy.</p></footer>
 </main>
 
+<script src="capacitor.js"></script>
+<script src="capacitor-app.js"></script>
+<script src="capacitor-browser.js"></script>
 <script>
 "use strict";
 const CLIENT_ID="af88bcff-1157-40a0-b579-030728aacf0b";
 const REDIRECT="authredirect://com.lfp.laligafantasy";
+const IS_NATIVE=!!(window.AndroidBridge||(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()));
 const AUTH_BASE="https://login.laliga.es/laligadspprob2c.onmicrosoft.com/oauth2/v2.0";
 const POLICY="B2C_1A_5ULAIP_PARAMETRIZED_SIGNIN";
 const API_BASE="https://fantasy-api.llt-services.com/api";
 const CMP="/v1/competition/1";
 const LS={token:"fantasy_alvaro_token",refresh:"fantasy_alvaro_refresh",proxy:"fantasy_alvaro_proxy",verifier:"fantasy_alvaro_pkce_verifier",state:"fantasy_alvaro_state",nonce:"fantasy_alvaro_nonce",league:"fantasy_alvaro_league"};
 const $=id=>document.getElementById(id);
+if(IS_NATIVE)try{localStorage.removeItem(LS.proxy);}catch(e){} // en la app no hay CORS ni proxy
 // localStorage puede fallar (modo privado, webview): respaldo en memoria para que la página no se rompa.
 const memStore={};
 function storeGet(k){if(k in memStore)return memStore[k];try{return localStorage.getItem(k);}catch(e){return null;}}
@@ -325,7 +330,22 @@ function tokenUrl(){
   const p=proxyBase();
   return (p?p+"/token":AUTH_BASE+"/token")+"?p="+encodeURIComponent(POLICY);
 }
+const __nativeHttpPending={};let __nativeHttpSeq=0;
+window.__nativeHttp=(id,status,headersJson,body)=>{
+  const pend=__nativeHttpPending[id];if(!pend)return;delete __nativeHttpPending[id];
+  let hdrs={};try{hdrs=JSON.parse(headersJson||"{}");}catch(e){}
+  pend.resolve({ok:status>=200&&status<300,status,headers:{get:n=>{const k=Object.keys(hdrs).find(x=>x.toLowerCase()===String(n).toLowerCase());return k?hdrs[k]:null;}},text:async()=>body||""});
+};
+function nativeFetch(url,opts){
+  return new Promise((resolve,reject)=>{
+    const id=++__nativeHttpSeq;__nativeHttpPending[id]={resolve,reject};
+    setTimeout(()=>{if(__nativeHttpPending[id]){delete __nativeHttpPending[id];const e=new Error("timeout");e.name="AbortError";reject(e);}},25000);
+    try{window.AndroidBridge.http(id,(opts&&opts.method)||"GET",url,JSON.stringify((opts&&opts.headers)||{}),(opts&&opts.body)||"");}
+    catch(e){delete __nativeHttpPending[id];reject(e);}
+  });
+}
 async function fetchWithTimeout(url,opts){
+  if(window.AndroidBridge&&window.AndroidBridge.http)return nativeFetch(url,opts);
   if(typeof AbortController==="undefined")return fetch(url,opts);
   const ctrl=new AbortController();
   const timer=setTimeout(()=>ctrl.abort(),20000);
@@ -463,14 +483,20 @@ async function startLogin(){
     return;
   }
   // Abrir la pestaña dentro del gesto del usuario: si se abre tras el await, Safari/móvil la bloquea.
-  const win=window.open("about:blank","_blank");
+  const win=IS_NATIVE?null:window.open("about:blank","_blank");
   try{
     const verifier=randomStr(64),st=randomStr(24),nonce=randomStr(24);
     storeSet(LS.verifier,verifier);storeSet(LS.state,st);storeSet(LS.nonce,nonce);
     const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(verifier));
     const q=new URLSearchParams({p:POLICY,client_id:CLIENT_ID,response_type:"code",redirect_uri:REDIRECT,scope:"openid offline_access",code_challenge:b64url(digest),code_challenge_method:"S256",state:st,nonce});
     const url=AUTH_BASE+"/authorize?"+q.toString();
-    if(win&&!win.closed){
+    if(window.AndroidBridge&&window.AndroidBridge.openBrowser){
+      window.AndroidBridge.openBrowser(url);
+      setStatus("Inicia sesión en la página oficial. Al terminar, elige «Fantasy Álvaro» en «Abrir con» y la sesión se conecta sola.","ok");
+    }else if(IS_NATIVE&&window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Browser){
+      await Capacitor.Plugins.Browser.open({url});
+      setStatus("Inicia sesión en la página oficial. Al terminar, elige «Fantasy Álvaro» en «Abrir con» y la sesión se conecta sola.","ok");
+    }else if(win&&!win.closed){
       try{win.opener=null;}catch(e){}
       win.location.href=url;
       setStatus("Pestaña oficial abierta. Inicia sesión allí y pega aquí la URL authredirect://… o el código.","ok");
@@ -496,9 +522,9 @@ function extractCode(text){
   if(compact.length>10&&!/[:/?&#]/.test(compact))return compact;
   return null;
 }
-async function exchange(){
+async function exchange(rawOverride){
   if(exchanging)return;
-  const raw=$("codeInput").value;
+  const raw=typeof rawOverride==="string"?rawOverride:$("codeInput").value;
   const errParam=extractParam(raw,"error");
   if(errParam){setStatus("LaLiga devolvió un error de inicio de sesión ("+errParam+"). Repite el proceso.","bad");return;}
   const code=extractCode(raw);
@@ -898,6 +924,25 @@ $("btnExportJson").addEventListener("click",()=>{
 });
 $("proxyInput").value=storeGet(LS.proxy)||"";
 if(storeGet(LS.token)){$("sessionPill").textContent="Sesión guardada en este navegador";loadAll();}
+if(IS_NATIVE){
+  const handleDeepLink=url=>{
+    if(url&&url.indexOf("authredirect://")===0){
+      try{if(window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Browser)Capacitor.Plugins.Browser.close();}catch(e){}
+      $("codeInput").value=url;
+      exchange(url);
+    }
+  };
+  window.__fantasyDeepLink=handleDeepLink;
+  if(window.AndroidBridge&&window.AndroidBridge.getLaunchUrl){
+    try{const u=window.AndroidBridge.getLaunchUrl();if(u)handleDeepLink(u);}catch(e){}
+  }
+  if(window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.App){
+    Capacitor.Plugins.App.addListener("appUrlOpen",e=>handleDeepLink(e&&e.url));
+    Capacitor.Plugins.App.getLaunchUrl().then(r=>handleDeepLink(r&&r.url)).catch(()=>{});
+  }
+  const ol=document.querySelector("#loginCard ol");
+  if(ol)ol.innerHTML="<li>Pulsa «Abrir inicio de sesión oficial».</li><li>Inicia sesión con Google en la página oficial de LaLiga. Aquí nunca escribas tu contraseña.</li><li>Al terminar, Android preguntará «Abrir con»: elige <strong>Fantasy Álvaro</strong> (puedes marcar «Siempre»). La sesión se conecta sola, sin copiar nada.</li>";
+}
 </script>
 </body>
 </html>
