@@ -3,29 +3,638 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https:; img-src https: data:; base-uri 'none'; form-action 'none'; object-src 'none'">
-<title>Fantasy Álvaro — solo lectura</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https:; img-src 'self' https: data:; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Fantasy Álvaro</title>
+<meta name="theme-color" content="#087f5b">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <style>
-:root{--bg:#0d1117;--card:#161b22;--card2:#1c2330;--tx:#e6edf3;--mut:#9aa7b4;--ac:#3fb950;--ac2:#58a6ff;--warn:#d29922;--bad:#f85149;--bd:#30363d}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.45}
-main{max-width:980px;margin:0 auto;padding:14px 12px 48px}h1{font-size:1.45rem;margin:.2em 0}h2{font-size:1.08rem;margin:.2em 0 .6em}h3{font-size:.98rem;margin:.8em 0 .4em}
-.sub{color:var(--mut);font-size:.92rem}.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin:12px 0}
-.grid{display:grid;grid-template-columns:1fr;gap:12px}@media(min-width:760px){.grid{grid-template-columns:1fr 1fr}.wide{grid-column:1/-1}}
-button{background:var(--ac);color:#06130a;border:0;border-radius:10px;padding:11px 14px;font-weight:700;cursor:pointer;min-height:44px}
-button.sec{background:var(--card2);color:var(--tx);border:1px solid var(--bd)}button.danger{background:#3a1719;color:#ffb4ae;border:1px solid #6e2b2b}
-button:disabled{opacity:.55}input,select,textarea{width:100%;background:#0b0f14;color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:11px;margin:6px 0 10px;font:inherit}
-textarea{min-height:86px}label{font-size:.9rem;color:var(--mut)}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.row button{flex:0 1 auto}
-table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--bd);vertical-align:top}th{color:var(--mut);font-weight:600}
-.pill{display:inline-block;padding:2px 8px;border:1px solid var(--bd);border-radius:999px;font-size:.78rem;color:var(--mut)}
-.ok{color:var(--ac)}.warn{color:var(--warn)}.bad{color:var(--bad)}.mut{color:var(--mut)}small{color:var(--mut)}
-details{margin-top:10px}summary{cursor:pointer;font-weight:700;padding:8px 0}pre,textarea.code{white-space:pre-wrap;word-break:break-word;font-size:.78rem}
-ul{margin:.4em 0;padding-left:1.2em}li{margin:.35em 0}.kpi{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}@media(min-width:760px){.kpi{grid-template-columns:repeat(4,1fr)}}
-.kpi div{background:var(--card2);border:1px solid var(--bd);border-radius:12px;padding:10px}.kpi b{display:block;font-size:1.05rem}.clickable{cursor:pointer}.clickable:hover{background:var(--card2)}
-#status{white-space:pre-wrap}.hidden{display:none!important}.tableWrap{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}td,th{overflow-wrap:anywhere}.kpi b{overflow-wrap:anywhere}button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,tr.clickable:focus-visible{outline:2px solid var(--ac2);outline-offset:2px}.demoBanner{border:1px solid var(--warn);color:#f2cc60;border-radius:10px;padding:9px;margin:10px 0}
+/* ============================================================================
+   Fantasy Álvaro — work-design.css
+   Diseño profesional limpio (inspiración: apps sociales modernas tipo
+   Instagram/Meta, SIN copiar sus colores, degradados ni marcas).
+   Paleta propia: neutros cálidos + acento esmeralda.
+
+   CÓMO INTEGRARLO (quien toque index.html):
+   1. Enlazar DESPUÉS del <style> actual (o sustituirlo):
+        <link rel="stylesheet" href="work-design.css">
+      OJO CSP: hoy es style-src 'unsafe-inline'. Para cargar este archivo
+      hay que cambiarla a:  style-src 'self' 'unsafe-inline'
+      (si se pega el CSS dentro del <style>, no hace falta tocar la CSP).
+   2. Funciona SIN cambios de HTML/JS sobre las clases e ids actuales:
+      .card .grid .wide .sub .pill .kpi .row .sec .danger .code .hidden
+      .demoBanner .tableWrap .clickable .ok .warn .bad .mut
+      #status #pairCode #planList header/main/footer table/input/select/…
+   3. Componentes NUEVOS (sidebar, topbar, bottom nav, menús, modal de
+      jugador, chat, gráfica SVG): necesitan el HTML de las notas al final
+      de este archivo. Sin ese HTML, simplemente no aparecen.
+   4. Tablas→tarjetas en móvil: ya funciona sin tocar JS. Si en table()
+      se añade td.dataset.label = headers[i], cada dato lleva su etiqueta.
+   ============================================================================ */
+
+/* ---------- Tokens ---------- */
+:root{
+  --bg:#f4f6f4;            /* fondo general, gris verdoso muy claro */
+  --surface:#ffffff;       /* tarjetas */
+  --surface-2:#edf1ed;     /* superficies secundarias / hover */
+  --surface-3:#e2e9e2;     /* pressed / pistas */
+  --tx:#15211a;            /* texto principal */
+  --mut:#5d6f63;           /* texto secundario */
+  --bd:#dde4dc;            /* bordes */
+  --ac:#087f5b;            /* acento esmeralda (propio) */
+  --ac-hover:#066a4c;
+  --ac-soft:#e2f3ec;       /* fondo suave del acento */
+  --on-ac:#ffffff;
+  --ac2:#0e7490;           /* acento secundario (enlaces/foco alt.) */
+  --warn:#b45309; --warn-soft:#fdf0dd;
+  --bad:#c92a2a;  --bad-soft:#fdecec;
+  --ok:var(--ac); --ok-soft:var(--ac-soft);
+  --shadow-sm:0 1px 2px rgba(21,33,26,.05),0 1px 3px rgba(21,33,26,.04);
+  --shadow-md:0 4px 16px rgba(21,33,26,.08),0 1px 4px rgba(21,33,26,.05);
+  --shadow-lg:0 16px 48px rgba(21,33,26,.16),0 4px 12px rgba(21,33,26,.08);
+  --r-card:20px; --r-md:14px; --r-sm:10px; --r-pill:999px;
+  --ease:cubic-bezier(.22,.61,.36,1);
+  --t-fast:.15s var(--ease); --t:.25s var(--ease);
+  --sidebar-w:264px; --topbar-h:64px; --bottomnav-h:64px;
+  --safe-b:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0d1411; --surface:#16201a; --surface-2:#1d2a22; --surface-3:#26362c;
+    --tx:#e9f1eb; --mut:#9db3a5; --bd:#26362c;
+    --ac:#2fbf8f; --ac-hover:#4ccfa2; --ac-soft:#14352a; --on-ac:#06231a;
+    --ac2:#38b6d3;
+    --warn:#f2b04a; --warn-soft:#3a2c12;
+    --bad:#ff8787;  --bad-soft:#3d1a1a;
+    --shadow-sm:0 1px 2px rgba(0,0,0,.35);
+    --shadow-md:0 4px 16px rgba(0,0,0,.4);
+    --shadow-lg:0 16px 48px rgba(0,0,0,.55);
+    color-scheme:dark;
+  }
+}
+/* Forzar tema si algún día hay selector: <html data-theme="dark|light">.
+   (Sin JS nuevo no hace falta; manda prefers-color-scheme.) */
+
+/* ---------- Base ---------- */
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--bg);color:var(--tx);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  font-size:16px;line-height:1.5;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  -webkit-tap-highlight-color:transparent;
+}
+::selection{background:var(--ac-soft);color:var(--tx)}
+h1{font-size:1.6rem;font-weight:800;letter-spacing:-.02em;line-height:1.15;margin:.1em 0 .35em}
+h2{font-size:1.12rem;font-weight:750;letter-spacing:-.01em;margin:.1em 0 .65em}
+h3{font-size:1rem;font-weight:700;margin:1em 0 .45em}
+p{margin:.45em 0}
+a{color:var(--ac);text-decoration:none;font-weight:600}
+a:hover{text-decoration:underline}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.86em;
+  background:var(--surface-2);border:1px solid var(--bd);border-radius:6px;padding:.08em .38em;overflow-wrap:anywhere}
+small{color:var(--mut)}
+ul,ol{margin:.45em 0;padding-left:1.25em}
+li{margin:.35em 0}
+.sub{color:var(--mut);font-size:.93rem}
+.mut{color:var(--mut)}
+.ok{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+.hidden{display:none!important}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--ac) 55%,transparent);outline-offset:2px;border-radius:6px}
+*{scrollbar-width:thin;scrollbar-color:var(--surface-3) transparent}
+
+/* ---------- Layout general (sin HTML nuevo) ---------- */
+main{max-width:1180px;margin:0 auto;padding:20px 20px 56px}
+/* El <header> actual se convierte en topbar flotante en escritorio */
+header{
+  position:sticky;top:14px;z-index:40;
+  background:color-mix(in srgb,var(--surface) 88%,transparent);
+  -webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);
+  border:1px solid var(--bd);border-radius:var(--r-card);
+  box-shadow:var(--shadow-sm);padding:18px 22px 14px;margin-bottom:6px;
+}
+footer{max-width:1180px;margin:0 auto;padding:8px 4px 0;font-size:.88rem}
+.grid{display:grid;grid-template-columns:1fr;gap:16px;align-items:start}
+@media(min-width:900px){
+  .grid{grid-template-columns:1fr 1fr}
+  .wide{grid-column:1/-1}
+}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1}.row button{flex:0 1 auto}
+
+/* ---------- Tarjetas ---------- */
+.card{
+  background:var(--surface);border:1px solid var(--bd);border-radius:var(--r-card);
+  box-shadow:var(--shadow-sm);padding:20px 22px;margin:16px 0;
+  transition:box-shadow var(--t),transform var(--t),border-color var(--t);
+}
+.grid>.card{margin:0}
+@media(hover:hover){
+  .card:hover{box-shadow:var(--shadow-md)}
+}
+.card>h2:first-child{display:flex;align-items:center;gap:.5em}
+.demoBanner{
+  border:1px solid color-mix(in srgb,var(--warn) 45%,transparent);
+  background:var(--warn-soft);color:var(--warn);
+  border-radius:var(--r-md);padding:11px 14px;margin:12px 0;font-weight:650;font-size:.92rem;
+}
+
+/* ---------- Pills / estado de sesión ---------- */
+.pill{
+  display:inline-flex;align-items:center;gap:.45em;
+  padding:5px 12px;border:1px solid var(--bd);border-radius:var(--r-pill);
+  background:var(--surface-2);color:var(--mut);font-size:.82rem;font-weight:650;
+}
+.pill::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--mut);flex:none}
+#sessionPill::before{background:var(--ac)}
+#weekPill::before{background:var(--ac2)}
+
+/* ---------- Botones ---------- */
+button,.btn{
+  appearance:none;border:1px solid transparent;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;gap:.5em;
+  background:var(--ac);color:var(--on-ac);
+  font:inherit;font-weight:700;font-size:.95rem;line-height:1.2;
+  padding:11px 18px;min-height:44px;border-radius:var(--r-md);
+  box-shadow:var(--shadow-sm);
+  transition:background var(--t-fast),transform var(--t-fast),box-shadow var(--t),opacity var(--t-fast);
+}
+button:hover,.btn:hover{background:var(--ac-hover)}
+button:active,.btn:active{transform:scale(.975)}
+button:disabled,.btn:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
+button.sec,.btn-sec{background:var(--surface);color:var(--tx);border-color:var(--bd)}
+button.sec:hover,.btn-sec:hover{background:var(--surface-2)}
+button.danger,.btn-danger{background:var(--bad-soft);color:var(--bad);border-color:color-mix(in srgb,var(--bad) 35%,transparent)}
+button.danger:hover,.btn-danger:hover{background:color-mix(in srgb,var(--bad) 16%,var(--surface))}
+.btn-ghost{background:transparent;color:var(--tx);box-shadow:none}
+.btn-ghost:hover{background:var(--surface-2)}
+.btn-block{width:100%}
+.btn-sm{min-height:36px;padding:7px 13px;font-size:.88rem;border-radius:var(--r-sm)}
+.btn-icon{width:44px;height:44px;padding:0;border-radius:50%;flex:none}
+.btn-icon svg{width:22px;height:22px}
+.chip{
+  display:inline-flex;align-items:center;gap:.4em;padding:7px 14px;min-height:36px;
+  border-radius:var(--r-pill);background:var(--surface-2);color:var(--tx);
+  border:1px solid var(--bd);font-size:.88rem;font-weight:650;box-shadow:none;
+}
+.chip:hover{background:var(--surface-3)}
+.chip.is-active,.chip[aria-pressed="true"]{background:var(--ac);color:var(--on-ac);border-color:transparent}
+
+/* ---------- Formularios ---------- */
+label{display:block;font-size:.88rem;font-weight:650;color:var(--mut);margin:14px 0 2px}
+input,select,textarea{
+  width:100%;font:inherit;color:var(--tx);
+  background:var(--surface);border:1.5px solid var(--bd);border-radius:var(--r-md);
+  padding:11px 14px;margin:6px 0 10px;min-height:46px;
+  transition:border-color var(--t-fast),box-shadow var(--t-fast),background var(--t-fast);
+}
+input::placeholder,textarea::placeholder{color:color-mix(in srgb,var(--mut) 75%,transparent)}
+input:hover,select:hover,textarea:hover{border-color:color-mix(in srgb,var(--mut) 55%,var(--bd))}
+input:focus,select:focus,textarea:focus{
+  outline:none;border-color:var(--ac);
+  box-shadow:0 0 0 3.5px color-mix(in srgb,var(--ac) 22%,transparent);
+}
+select{
+  appearance:none;-webkit-appearance:none;padding-right:42px;cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235d6f63' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 14px center;
+}
+textarea{min-height:92px;resize:vertical;line-height:1.45}
+textarea.code,pre{
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:.8rem;white-space:pre-wrap;word-break:break-word;
+  background:var(--surface-2);
+}
+
+/* ---------- Acordeones (details) ---------- */
+details{border-top:1px solid var(--bd);margin-top:14px;padding-top:4px}
+summary{
+  cursor:pointer;font-weight:700;padding:11px 2px;list-style:none;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  border-radius:var(--r-sm);transition:color var(--t-fast);
+}
+summary::-webkit-details-marker{display:none}
+summary::after{
+  content:"";flex:none;width:9px;height:9px;margin-right:4px;
+  border-right:2.2px solid var(--mut);border-bottom:2.2px solid var(--mut);
+  transform:rotate(45deg);transition:transform var(--t);
+}
+summary:hover{color:var(--ac)}
+details[open]>summary::after{transform:rotate(225deg)}
+details[open]>*:not(summary){animation:fa-fade .3s var(--ease)}
+
+/* ---------- KPI ---------- */
+.kpi{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+@media(min-width:900px){.kpi{grid-template-columns:repeat(4,1fr)}}
+.kpi>div{
+  background:var(--surface-2);border:1px solid var(--bd);border-radius:var(--r-md);
+  padding:14px 16px;transition:transform var(--t),box-shadow var(--t);
+}
+@media(hover:hover){.kpi>div:hover{transform:translateY(-2px);box-shadow:var(--shadow-md)}}
+.kpi small{display:block;font-size:.74rem;font-weight:750;letter-spacing:.07em;text-transform:uppercase;margin-bottom:3px}
+.kpi b{display:block;font-size:1.28rem;font-weight:800;letter-spacing:-.01em;overflow-wrap:anywhere;line-height:1.2}
+
+/* ---------- Estado (#status = aviso tipo toast en línea) ---------- */
+#status{white-space:pre-wrap;font-weight:600}
+#status:empty{display:none}
+#status:not(:empty){
+  border:1px solid var(--bd);background:var(--surface);border-radius:var(--r-md);
+  padding:12px 16px;margin:16px 0;box-shadow:var(--shadow-sm);
+  animation:fa-slide-up .3s var(--ease);
+}
+#status.ok{background:var(--ok-soft);border-color:color-mix(in srgb,var(--ac) 40%,transparent);color:var(--tx)}
+#status.warn{background:var(--warn-soft);border-color:color-mix(in srgb,var(--warn) 40%,transparent);color:var(--tx)}
+#status.bad{background:var(--bad-soft);border-color:color-mix(in srgb,var(--bad) 40%,transparent);color:var(--tx)}
+
+/* ---------- Plan del día / código de emparejamiento ---------- */
+#planList{list-style:none;padding:0;margin:.2em 0}
+#planList li{
+  position:relative;padding:10px 12px 10px 42px;margin:8px 0;
+  background:var(--surface-2);border:1px solid var(--bd);border-radius:var(--r-md);
+}
+#planList li::before{
+  content:"";position:absolute;left:13px;top:50%;transform:translateY(-50%);
+  width:17px;height:17px;border-radius:50%;
+  border:2px solid var(--ac);background:var(--ac-soft);
+}
+#pairCode{
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:1.7rem;font-weight:800;letter-spacing:.14em;text-align:center;
+  background:var(--ac-soft);border:1.5px dashed color-mix(in srgb,var(--ac) 55%,transparent);
+  border-radius:var(--r-md);padding:16px 10px;margin:.55em 0;color:var(--tx);
+  user-select:all;
+}
+#pairCode:empty{display:none}
+
+/* ---------- Tablas (escritorio) ---------- */
+.tableWrap{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%;border-radius:var(--r-md)}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:.92rem}
+th,td{text-align:left;padding:10px 12px;vertical-align:middle;overflow-wrap:anywhere}
+thead th{
+  position:sticky;top:0;z-index:1;background:var(--surface);
+  color:var(--mut);font-size:.76rem;font-weight:750;letter-spacing:.06em;text-transform:uppercase;
+  border-bottom:1.5px solid var(--bd);white-space:nowrap;
+}
+tbody td{border-bottom:1px solid var(--bd)}
+tbody tr{transition:background var(--t-fast)}
+tbody tr:last-child td{border-bottom:0}
+@media(hover:hover){tbody tr:hover{background:var(--surface-2)}}
+tr.clickable{cursor:pointer}
+tr.clickable:hover{background:var(--ac-soft)}
+tr.clickable td:first-child{font-weight:700}
+td:first-child{font-weight:650}
+/* Números alineados si el integrador marca columnas: <td class="num"> */
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.badge{
+  display:inline-flex;align-items:center;padding:2.5px 9px;border-radius:var(--r-pill);
+  background:var(--surface-2);border:1px solid var(--bd);
+  font-size:.76rem;font-weight:700;color:var(--mut);white-space:nowrap;
+}
+.badge-pos{background:var(--ac-soft);color:var(--ac);border-color:transparent}
+.badge-warn{background:var(--warn-soft);color:var(--warn);border-color:transparent}
+.badge-bad{background:var(--bad-soft);color:var(--bad);border-color:transparent}
+.trend-up{color:var(--ac);font-weight:700}
+.trend-down{color:var(--bad);font-weight:700}
+
+/* ---------- Tablas → tarjetas (móvil) ----------
+   Cada fila = tarjeta; 1ª celda = título; resto en rejilla 2 columnas.
+   Con data-label en los td, cada dato muestra su etiqueta encima. */
+@media(max-width:680px){
+  .tableWrap{overflow:visible}
+  .tableWrap table{min-width:0!important} /* anula el minWidth inline del JS */
+  table,tbody,tr,td{display:block;width:100%}
+  thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  tbody tr{
+    background:var(--surface-2);border:1px solid var(--bd);border-radius:var(--r-md);
+    padding:12px 14px;margin:0 0 10px;
+    display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;
+  }
+  tbody td{border:0;padding:2px 0;font-size:.92rem}
+  tbody td:first-child{grid-column:1/-1;font-size:1.02rem;font-weight:750;padding-bottom:4px}
+  td[data-label]::before{
+    content:attr(data-label);display:block;
+    font-size:.7rem;font-weight:750;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);
+  }
+  td.num{text-align:left}
+}
+
+/* ============================================================================
+   COMPONENTES NUEVOS (necesitan HTML nuevo; ver notas al final)
+   ============================================================================ */
+
+/* ---------- App shell: sidebar escritorio / bottom nav móvil ---------- */
+.app-shell{display:block}
+.app-sidebar{display:none}
+.app-topbar{display:none}
+.bottom-nav{display:none}
+
+@media(min-width:1024px){
+  .app-shell{display:grid;grid-template-columns:var(--sidebar-w) minmax(0,1fr);min-height:100dvh}
+  .app-shell>main{max-width:1180px;width:100%;margin:0 auto}
+  .app-sidebar{
+    display:flex;flex-direction:column;gap:6px;
+    position:sticky;top:0;height:100dvh;overflow-y:auto;
+    padding:26px 18px;border-right:1px solid var(--bd);background:var(--surface);
+  }
+  /* Con sidebar, el header ya no flota: la topbar hace ese papel */
+  .app-shell header{position:static;box-shadow:none;background:transparent;border:0;padding:6px 2px 0;backdrop-filter:none}
+  .app-topbar{
+    display:flex;align-items:center;gap:14px;
+    position:sticky;top:0;z-index:50;height:var(--topbar-h);padding:0 28px;
+    background:color-mix(in srgb,var(--surface) 86%,transparent);
+    -webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);
+    border-bottom:1px solid var(--bd);
+  }
+  .app-topbar .spacer{flex:1}
+}
+@media(min-width:768px) and (max-width:1023px){
+  /* Tablet / navegador estrecho: topbar sin sidebar */
+  .app-topbar{
+    display:flex;align-items:center;gap:14px;
+    position:sticky;top:0;z-index:50;height:var(--topbar-h);padding:0 20px;
+    background:color-mix(in srgb,var(--surface) 86%,transparent);
+    -webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);
+    border-bottom:1px solid var(--bd);
+  }
+  .app-topbar .spacer{flex:1}
+  header{position:static} /* no hay .app-topbar en el HTML: sin esto flotaba y tapaba las anclas */
+}
+.brand{display:flex;align-items:center;gap:11px;font-weight:850;font-size:1.18rem;letter-spacing:-.02em;color:var(--tx);padding:4px 8px 18px}
+.brand:hover{text-decoration:none}
+.brand-mark{
+  width:38px;height:38px;border-radius:12px;flex:none;
+  display:grid;place-items:center;background:var(--ac);color:var(--on-ac);
+  font-weight:850;font-size:1.05rem;box-shadow:var(--shadow-sm);
+}
+.side-nav{display:flex;flex-direction:column;gap:3px}
+.nav-link{
+  display:flex;align-items:center;gap:13px;padding:11px 13px;border-radius:var(--r-md);
+  color:var(--tx);font-weight:600;font-size:.98rem;position:relative;
+  transition:background var(--t-fast),transform var(--t-fast);
+}
+.nav-link svg{width:23px;height:23px;flex:none;stroke-width:1.9}
+.nav-link:hover{background:var(--surface-2);text-decoration:none}
+.nav-link:active{transform:scale(.985)}
+.nav-link.is-active{background:var(--ac-soft);color:var(--ac);font-weight:750}
+.nav-link .nav-badge,.bottom-nav-item .nav-badge{
+  margin-left:auto;min-width:21px;height:21px;padding:0 6px;border-radius:var(--r-pill);
+  background:var(--bad);color:#fff;font-size:.72rem;font-weight:800;
+  display:inline-grid;place-items:center;
+}
+.sidebar-foot{margin-top:auto;padding-top:16px;border-top:1px solid var(--bd)}
+.avatar{
+  width:42px;height:42px;border-radius:50%;flex:none;object-fit:cover;
+  background:var(--ac-soft);color:var(--ac);
+  display:inline-grid;place-items:center;font-weight:800;
+  border:2px solid var(--surface);box-shadow:0 0 0 1.5px var(--bd);
+}
+.avatar-sm{width:32px;height:32px;font-size:.85rem}
+.avatar-lg{width:76px;height:76px;font-size:1.6rem}
+.user-chip{display:flex;align-items:center;gap:11px;padding:9px 10px;border-radius:var(--r-md);transition:background var(--t-fast)}
+.user-chip:hover{background:var(--surface-2);text-decoration:none}
+.user-chip .who{line-height:1.25;min-width:0}
+.user-chip .who b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.user-chip .who small{display:block}
+
+/* Bottom nav (solo móvil, como las apps sociales) */
+@media(max-width:767px){
+  main{padding:14px 14px calc(var(--bottomnav-h) + var(--safe-b) + 28px)}
+  header{position:static;padding:16px 18px 12px;border-radius:var(--r-card)}
+  h1{font-size:1.42rem}
+  .card{padding:17px 16px;margin:13px 0;border-radius:18px}
+  .row button{flex:1 1 auto} /* botones a ancho cómodo para el pulgar */
+  .bottom-nav{
+    display:flex;position:fixed;left:0;right:0;bottom:0;z-index:60;
+    height:calc(var(--bottomnav-h) + var(--safe-b));padding-bottom:var(--safe-b);
+    background:color-mix(in srgb,var(--surface) 92%,transparent);
+    -webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5);
+    border-top:1px solid var(--bd);
+  }
+  .bottom-nav-item{
+    flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    color:var(--mut);font-size:.68rem;font-weight:650;position:relative;
+    transition:color var(--t-fast),transform var(--t-fast);
+  }
+  .bottom-nav-item svg{width:25px;height:25px;stroke-width:1.9;transition:transform var(--t)}
+  .bottom-nav-item:hover{text-decoration:none}
+  .bottom-nav-item:active{transform:scale(.94)}
+  .bottom-nav-item.is-active{color:var(--ac)}
+  .bottom-nav-item.is-active svg{transform:translateY(-1px) scale(1.07)}
+  .bottom-nav-item .nav-badge{position:absolute;top:7px;right:calc(50% - 21px);margin:0}
+  /* Si no hay bottom nav en el HTML, no dejar hueco de más */
+  body:not(:has(.bottom-nav)) main{padding-bottom:44px}
+}
+
+/* Tablet (768-1023): no hay sidebar ni topbar en el HTML, así que la
+   bottom-nav del móvil cubre también este rango (si no, no hay navegación). */
+@media(min-width:768px) and (max-width:1023px){
+  main{padding-bottom:calc(var(--bottomnav-h) + var(--safe-b) + 28px)}
+  .bottom-nav{
+    display:flex;position:fixed;left:0;right:0;bottom:0;z-index:60;
+    height:calc(var(--bottomnav-h) + var(--safe-b));padding-bottom:var(--safe-b);
+    background:color-mix(in srgb,var(--surface) 92%,transparent);
+    -webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5);
+    border-top:1px solid var(--bd);
+  }
+  .bottom-nav-item{
+    flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    color:var(--mut);font-size:.72rem;font-weight:650;position:relative;
+  }
+  .bottom-nav-item svg{width:25px;height:25px;stroke-width:1.9}
+  .bottom-nav-item:hover{text-decoration:none}
+  .bottom-nav-item.is-active{color:var(--ac)}
+}
+/* Anclas de la navegación: que el título de la tarjeta no quede pegado al borde */
+section[id],#dataGrid{scroll-margin-top:18px}
+
+/* ---------- Vistas / pestañas (SPA por secciones) ---------- */
+.view{display:none}
+.view.is-active{display:block;animation:fa-view-in .32s var(--ease)}
+.tabs{
+  display:flex;gap:4px;padding:4px;background:var(--surface-2);
+  border:1px solid var(--bd);border-radius:var(--r-pill);overflow-x:auto;
+  scrollbar-width:none;
+}
+.tabs::-webkit-scrollbar{display:none}
+.tab{
+  flex:1;white-space:nowrap;background:transparent;color:var(--mut);box-shadow:none;
+  border-radius:var(--r-pill);min-height:40px;padding:8px 16px;font-size:.92rem;
+}
+.tab:hover{background:transparent;color:var(--tx)}
+.tab.is-active{background:var(--surface);color:var(--tx);box-shadow:var(--shadow-sm)}
+
+/* ---------- Menús desplegables / popover ---------- */
+.menu-wrap{position:relative;display:inline-block}
+.menu{
+  position:absolute;top:calc(100% + 8px);right:0;z-index:70;min-width:230px;
+  background:var(--surface);border:1px solid var(--bd);border-radius:var(--r-md);
+  box-shadow:var(--shadow-lg);padding:6px;
+  opacity:0;transform:translateY(-6px) scale(.98);transform-origin:top right;
+  pointer-events:none;transition:opacity var(--t-fast),transform var(--t-fast);
+}
+.menu.is-open{opacity:1;transform:none;pointer-events:auto}
+.menu-item{
+  display:flex;align-items:center;gap:11px;width:100%;text-align:left;
+  background:transparent;color:var(--tx);box-shadow:none;font-weight:600;
+  padding:10px 12px;min-height:42px;border-radius:var(--r-sm);
+}
+.menu-item:hover{background:var(--surface-2)}
+.menu-item svg{width:20px;height:20px;flex:none;color:var(--mut)}
+.menu-item.is-danger{color:var(--bad)}
+.menu-item.is-danger svg{color:var(--bad)}
+.menu-sep{height:1px;background:var(--bd);margin:6px 4px}
+.menu-head{padding:10px 12px 6px;font-size:.78rem;font-weight:750;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+
+/* ---------- Jugadores: filas, tarjetas, modal ---------- */
+.player-row{
+  display:flex;align-items:center;gap:13px;width:100%;text-align:left;
+  background:var(--surface);color:var(--tx);border:1px solid var(--bd);
+  border-radius:var(--r-md);padding:11px 14px;min-height:64px;box-shadow:none;
+  transition:background var(--t-fast),border-color var(--t-fast),transform var(--t-fast);
+}
+.player-row:hover{background:var(--surface-2)}
+.player-row:active{transform:scale(.99)}
+.player-row .who{flex:1;min-width:0;line-height:1.3}
+.player-row .who b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.player-row .who small{display:block}
+.player-row .val{text-align:right;line-height:1.3}
+.player-row .val b{display:block;font-variant-numeric:tabular-nums}
+.player-list{display:grid;gap:9px}
+@media(min-width:900px){.player-list{grid-template-columns:1fr 1fr}}
+
+.modal-backdrop{
+  position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:18px;
+  background:rgba(10,18,13,.52);
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  opacity:0;pointer-events:none;transition:opacity var(--t);
+}
+.modal-backdrop.is-open{opacity:1;pointer-events:auto}
+.modal{
+  width:min(560px,100%);max-height:min(88dvh,820px);overflow-y:auto;
+  background:var(--surface);border:1px solid var(--bd);border-radius:24px;
+  box-shadow:var(--shadow-lg);padding:24px;
+  transform:translateY(14px) scale(.98);opacity:0;
+  transition:transform var(--t),opacity var(--t);
+}
+.modal-backdrop.is-open .modal{transform:none;opacity:1}
+.modal-close{position:sticky;top:0;float:right;margin:-6px -6px 0 10px;background:var(--surface-2);color:var(--tx);box-shadow:none}
+.modal-close:hover{background:var(--surface-3)}
+@media(max-width:767px){
+  /* En móvil el modal es una hoja inferior (bottom sheet) */
+  .modal-backdrop{place-items:end stretch;padding:0}
+  .modal{
+    width:100%;max-height:92dvh;border-radius:24px 24px 0 0;border-bottom:0;
+    padding:14px 20px calc(22px + var(--safe-b));
+    transform:translateY(48px);
+  }
+  .modal::before{ /* asa de arrastre visual */
+    content:"";display:block;width:42px;height:5px;border-radius:var(--r-pill);
+    background:var(--surface-3);margin:0 auto 14px;
+  }
+}
+.player-hero{display:flex;align-items:center;gap:16px;margin-bottom:16px}
+.player-hero .who h2{margin:0 0 2px;font-size:1.35rem}
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+.stat{background:var(--surface-2);border:1px solid var(--bd);border-radius:var(--r-md);padding:12px;text-align:center}
+.stat b{display:block;font-size:1.15rem;font-variant-numeric:tabular-nums}
+.stat small{font-size:.72rem;font-weight:750;letter-spacing:.06em;text-transform:uppercase}
+.form-dots{display:inline-flex;gap:5px}
+.form-dots i{width:11px;height:11px;border-radius:50%;background:var(--surface-3)}
+.form-dots i.good{background:var(--ac)} .form-dots i.mid{background:var(--warn)} .form-dots i.bad{background:var(--bad)}
+
+/* ---------- Gráfica SVG (evolución de valor/puntos) ---------- */
+.chart{width:100%;height:auto;display:block}
+.chart .chart-grid{stroke:var(--bd);stroke-width:1;stroke-dasharray:3 4}
+.chart .chart-axis{stroke:var(--bd);stroke-width:1.2}
+.chart .chart-line{fill:none;stroke:var(--ac);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.chart .chart-line-alt{fill:none;stroke:var(--ac2);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 0}
+.chart .chart-area{fill:color-mix(in srgb,var(--ac) 14%,transparent);stroke:none}
+.chart .chart-dot{fill:var(--surface);stroke:var(--ac);stroke-width:2.4}
+.chart .chart-dot:hover{r:6}
+.chart .chart-bar{fill:var(--ac);rx:4;transition:opacity var(--t-fast)}
+.chart .chart-bar:hover{opacity:.75}
+.chart .chart-bar-neg{fill:var(--bad)}
+.chart text,.chart .chart-label{fill:var(--mut);font-size:11px;font-weight:600;font-family:inherit}
+.chart .chart-value{fill:var(--tx);font-size:11.5px;font-weight:750}
+.chart-legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.85rem;color:var(--mut);font-weight:600;margin-top:8px}
+.chart-legend i{display:inline-block;width:18px;height:4px;border-radius:2px;background:var(--ac);vertical-align:middle;margin-right:6px}
+.chart-legend .alt i{background:var(--ac2)}
+
+/* ---------- Chat ---------- */
+.chat{display:flex;flex-direction:column;gap:4px;max-height:60dvh;overflow-y:auto;padding:6px 2px;scroll-behavior:smooth}
+.msg{max-width:min(78%,520px);padding:10px 15px;border-radius:20px;line-height:1.42;overflow-wrap:anywhere;animation:fa-msg-in .28s var(--ease)}
+.msg-other{align-self:flex-start;background:var(--surface-2);border:1px solid var(--bd);border-bottom-left-radius:7px}
+.msg-me{align-self:flex-end;background:var(--ac);color:var(--on-ac);border-bottom-right-radius:7px}
+.msg .msg-meta{display:block;margin-top:4px;font-size:.72rem;opacity:.72;font-weight:600}
+.chat-day{align-self:center;color:var(--mut);font-size:.76rem;font-weight:700;margin:12px 0 6px;
+  background:var(--surface-2);border:1px solid var(--bd);padding:3px 12px;border-radius:var(--r-pill)}
+.chat-input-bar{
+  display:flex;gap:9px;align-items:flex-end;padding-top:12px;margin-top:10px;
+  border-top:1px solid var(--bd);
+}
+.chat-input-bar input,.chat-input-bar textarea{margin:0;border-radius:var(--r-pill);min-height:46px}
+.chat-input-bar textarea{border-radius:22px;max-height:130px}
+.chat-send{width:46px;height:46px;padding:0;border-radius:50%;flex:none}
+.chat-send svg{width:21px;height:21px}
+.typing{display:inline-flex;gap:4px;padding:13px 16px}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--mut);animation:fa-typing 1.1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+
+/* ---------- Toast, vacío, carga ---------- */
+.toast{
+  position:fixed;left:50%;bottom:calc(22px + var(--safe-b));z-index:100;
+  transform:translate(-50%,16px);opacity:0;pointer-events:none;
+  background:var(--tx);color:var(--bg);font-weight:650;font-size:.93rem;
+  padding:12px 20px;border-radius:var(--r-pill);box-shadow:var(--shadow-lg);
+  transition:transform var(--t),opacity var(--t);max-width:calc(100vw - 32px);text-align:center;
+}
+.toast.is-show{transform:translate(-50%,0);opacity:1}
+@media(max-width:767px){.toast{bottom:calc(var(--bottomnav-h) + var(--safe-b) + 16px)}}
+.empty-state{text-align:center;color:var(--mut);padding:34px 18px}
+.empty-state svg{width:44px;height:44px;stroke-width:1.4;margin-bottom:8px;opacity:.65}
+.empty-state b{display:block;color:var(--tx);font-size:1.02rem;margin-bottom:3px}
+.skeleton{
+  border-radius:var(--r-md);min-height:18px;
+  background:linear-gradient(100deg,var(--surface-2) 40%,var(--surface-3) 50%,var(--surface-2) 60%);
+  background-size:220% 100%;animation:fa-shimmer 1.3s infinite linear;
+}
+.spinner{
+  width:22px;height:22px;border-radius:50%;flex:none;display:inline-block;
+  border:2.6px solid var(--ac-soft);border-top-color:var(--ac);
+  animation:fa-spin .7s linear infinite;
+}
+
+/* ---------- Animaciones ---------- */
+@keyframes fa-fade{from{opacity:0}to{opacity:1}}
+@keyframes fa-view-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes fa-slide-up{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+@keyframes fa-msg-in{from{opacity:0;transform:translateY(7px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes fa-typing{0%,60%,100%{transform:none;opacity:.45}30%{transform:translateY(-4px);opacity:1}}
+@keyframes fa-shimmer{to{background-position:-120% 0}}
+@keyframes fa-spin{to{transform:rotate(360deg)}}
+.card,.kpi>div{animation:fa-view-in .38s var(--ease) both}
+.grid>.card:nth-child(2){animation-delay:.04s}
+.grid>.card:nth-child(3){animation-delay:.08s}
+.grid>.card:nth-child(4){animation-delay:.12s}
+.grid>.card:nth-child(n+5){animation-delay:.16s}
+
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001s!important;transition-duration:.001s!important;scroll-behavior:auto!important}
+}
+@media print{
+  .app-sidebar,.app-topbar,.bottom-nav,.toast{display:none!important}
+  body{background:#fff}.card{box-shadow:none;break-inside:avoid}
+}
+
 </style>
 </head>
 <body>
-<main>
+<div class="app-shell" id="top"><aside class="app-sidebar"><div class="brand"><span class="brand-mark"><img src="icon.svg" alt="" width="34" height="34"></span><span>Fantasy Álvaro</span></div><nav class="side-nav"><a class="nav-link" href="#top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 11l9-8 9 8v10H3z" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Inicio</span></a><a class="nav-link" href="#planCard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M5 4h14v17H5z M9 9h6M9 13h6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Plan</span></a><a class="nav-link" href="#squadCard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 15.5 7.1 18.2 8 12.7 4 8.8 9.5 8z" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Plantilla</span></a><a class="nav-link" href="#marketCard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4 17l5-6 4 3 7-8 M15 6h5v5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Mercado</span></a><a class="nav-link" href="#dataGrid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M12 3a7 7 0 0 1 4 12.7V19H8v-3.3A7 7 0 0 1 12 3z" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Experto</span></a><a class="nav-link" href="#standingCard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M6 4h12v5a6 6 0 0 1-12 0z M6 5H3a3 3 0 0 0 3 4M18 5h3a3 3 0 0 1-3 4M12 15v4M8 21h8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Liga</span></a></nav><div class="sidebar-foot">Solo lectura · tu sesión se guarda en este dispositivo</div></aside><main>
 <noscript><p class="card">Esta página necesita JavaScript para funcionar.</p></noscript>
 <header>
 <h1>Fantasy Álvaro</h1>
@@ -108,17 +717,17 @@ ul{margin:.4em 0;padding-left:1.2em}li{margin:.35em 0}.kpi{display:grid;grid-tem
 </section>
 
 <div class="grid hidden" id="dataGrid">
-<section class="card wide"><h2>Plan del día</h2><ul id="planList"></ul><p class="sub">Reglas simples en tu navegador, sin IA externa. Nada se envía fuera salvo a LaLiga o a tu proxy.</p></section>
-<section class="card"><h2>Mi plantilla</h2><div id="squadBox"></div></section>
-<section class="card"><h2>Mercado</h2><p class="sub" id="marketReset"></p><p class="sub">Los valores de los jugadores se actualizan aprox. a las 00:15 (hora de Madrid).</p><div id="marketBox"></div><details><summary>Historial de mercado</summary><div id="historyBox"></div></details></section>
+<section class="card wide" id="planCard"><h2>Plan del día</h2><ul id="planList"></ul><p class="sub">Reglas simples en tu navegador, sin IA externa. Nada se envía fuera salvo a LaLiga o a tu proxy.</p></section>
+<section class="card" id="squadCard"><h2>Mi plantilla</h2><div id="squadBox"></div></section>
+<section class="card" id="marketCard"><h2>Mercado</h2><p class="sub" id="marketReset"></p><p class="sub">Los valores de los jugadores se actualizan aprox. a las 00:15 (hora de Madrid).</p><div id="marketBox"></div><details><summary>Historial de mercado</summary><div id="historyBox"></div></details></section>
 <section class="card"><h2>Ofertas por mis jugadores en mercado</h2><div id="offersBox"></div></section>
-<section class="card"><h2>Clasificación y rivales</h2><p class="sub">Toca un rival para ver su plantilla (una carga por rival, con caché).</p><div id="standingBox"></div><div id="rivalBox"></div></section>
-<section class="card"><h2>Jornada</h2><div id="weekBox"></div></section>
+<section class="card" id="standingCard"><h2>Clasificación y rivales</h2><p class="sub">Toca un rival para ver su plantilla (una carga por rival, con caché).</p><div id="standingBox"></div><div id="rivalBox"></div></section>
+<section class="card" id="weekCard"><h2>Jornada</h2><div id="weekBox"></div></section>
 <section class="card"><h2>Actividad reciente</h2><div id="activityBox"></div></section>
 </div>
 
 <footer class="sub"><p>Sesión guardada en este dispositivo (en la app, en su almacenamiento nativo) hasta que pulses «Borrar sesión». Esta página no hace ninguna operación de escritura en Fantasy.</p></footer>
-</main>
+</main></div><nav class="bottom-nav"><a class="bottom-nav-item" href="#top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 11l9-8 9 8v10H3z" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Inicio</span></a><a class="bottom-nav-item" href="#planCard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M5 4h14v17H5z M9 9h6M9 13h6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Plan</span></a><a class="bottom-nav-item" href="#squadCard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 15.5 7.1 18.2 8 12.7 4 8.8 9.5 8z" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Plantilla</span></a><a class="bottom-nav-item" href="#marketCard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4 17l5-6 4 3 7-8 M15 6h5v5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Mercado</span></a><a class="bottom-nav-item" href="#dataGrid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M12 3a7 7 0 0 1 4 12.7V19H8v-3.3A7 7 0 0 1 12 3z" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Experto</span></a><a class="bottom-nav-item" href="#standingCard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M6 4h12v5a6 6 0 0 1-12 0z M6 5H3a3 3 0 0 0 3 4M18 5h3a3 3 0 0 1-3 4M12 15v4M8 21h8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Liga</span></a></nav>
 
 <script src="capacitor.js"></script>
 <script src="capacitor-app.js"></script>
@@ -339,7 +948,7 @@ function table(box,headers,rows){
       row.addEventListener("click",r._click);
       row.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();r._click();}});
     }
-    r.cells.forEach(c=>row.appendChild(el("td",c==null||c===""?"—":c)));
+    r.cells.forEach((c,i)=>{const td=el("td",c==null||c===""?"—":c);td.dataset.label=headers[i]||"";row.appendChild(td);});
     tb.appendChild(row);
   });
   t.appendChild(tb);
@@ -1100,5 +1709,780 @@ if(IS_NATIVE){
   if(ol)ol.innerHTML="<li>Pulsa «Abrir inicio de sesión oficial».</li><li>Inicia sesión con Google en la página oficial de LaLiga. Aquí nunca escribas tu contraseña.</li><li>Al terminar, Android preguntará «Abrir con»: elige <strong>Fantasy Álvaro</strong> (puedes marcar «Siempre»). La sesión se conecta sola, sin copiar nada.</li>";
 }
 </script>
+<script>
+/* Fantasy Álvaro — funciones expertas locales (work-features.js)
+ *
+ * Se carga DESPUÉS del <script> principal de index.html:
+ *   script integrado
+ * No edita index.html: inyecta sus tarjetas en #dataGrid y se refresca
+ * cuando el panel principal vuelve a pintar (MutationObserver).
+ *
+ * Todo es local: lee `state` y helpers globales ya cargados
+ * (playerOf, fmtMoney, fmtDate, pick, isObj, asArray, bidInfo, isFreeMarket…).
+ * Nunca lee ni envía el token, no hace ninguna llamada de red ni usa API externa.
+ * Reglas según EXPERTO.md (rachas, aceleración, chollo, no sobrepujar…).
+ */
+(function () {
+  "use strict";
+
+  /* ---------- acceso seguro a los globales del index ---------- */
+  function gState() { try { return (typeof state !== "undefined" && state) ? state : null; } catch (e) { return null; } }
+  function gDemo() { try { return typeof demo !== "undefined" && !!demo; } catch (e) { return false; } }
+  function gFn(name, fallback) {
+    try { if (typeof globalThis !== "undefined" && typeof globalThis[name] === "function") return globalThis[name]; } catch (e) {}
+    return fallback;
+  }
+  var isObj = gFn("isObj", function (v) { return !!v && typeof v === "object" && !Array.isArray(v); });
+  var pick = gFn("pick", function (o, ks) {
+    if (!isObj(o)) return undefined;
+    var list = Array.isArray(ks) ? ks : [ks];
+    for (var i = 0; i < list.length; i++) if (o[list[i]] != null && o[list[i]] !== "") return o[list[i]];
+    return undefined;
+  });
+  var fmtMoney = gFn("fmtMoney", function (v) {
+    var n = Number(v); return (v == null || v === "" || !isFinite(n)) ? "—" : n.toLocaleString("es-ES") + " €";
+  });
+  var fmtDate = gFn("fmtDate", function (v) { return v == null ? "—" : String(v); });
+  var parseDate = gFn("parseDate", function (v) { var d = new Date(v); return isNaN(d) ? null : d; });
+
+  function num(v) { var n = Number(v); return (v == null || v === "" || !isFinite(n)) ? null : n; }
+  function clamp(n, a, b) { return Math.min(b, Math.max(a, n)); }
+  function norm(s) {
+    return String(s == null ? "" : s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+  }
+  function fmtNum(n, dec) { return n == null || !isFinite(n) ? "—" : Number(n).toFixed(dec == null ? 1 : dec).replace(".", ","); }
+  function fmtSignedMoney(n) { return n == null ? "—" : (n > 0 ? "+" : n < 0 ? "−" : "") + fmtMoney(Math.abs(n)); }
+
+  /* ---------- normalización de jugadores ----------
+   * Une plantilla (state.squadRows), mercado (state.market) y el maestro
+   * completo (state.players). playerOf() del index ya resuelve
+   * name/position/team/value/points/trend; aquí se añaden campos crudos
+   * si la API los trae (media, minutos, estado, historial…), con alias
+   * defensivos porque el esquema exacto no está documentado. */
+  function masterOf(entry) {
+    if (!isObj(entry)) return {};
+    var pm = entry.playerMaster || entry.player || entry.master;
+    return isObj(pm) ? pm : entry;
+  }
+  function rawField(entry, keys) {
+    var pm = masterOf(entry);
+    var v = pick(pm, keys);
+    return v != null ? v : pick(entry, keys);
+  }
+  function enrich(p, entry, flags) {
+    p = p || {};
+    var out = {
+      name: p.name, position: p.position, team: p.team,
+      value: num(p.value), points: num(p.points), trend: num(p.trend),
+      raw: entry || p.raw || null,
+      mine: !!(flags && flags.mine), inMarket: !!(flags && flags.inMarket),
+      freeMarket: !!(flags && flags.freeMarket),
+      salePrice: flags && flags.salePrice != null ? num(flags.salePrice) : null,
+      bid: flags && flags.bid != null ? num(flags.bid) : null,
+      closes: flags ? flags.closes : null,
+      avg: num(rawField(entry, ["averagePoints", "avgPoints", "pointsAverage", "average", "media", "avg"])),
+      lastPoints: num(rawField(entry, ["lastPoints", "lastWeekPoints", "pointsLastWeek", "lastMatchPoints"])),
+      minutes: num(rawField(entry, ["minutesPlayed", "playedMinutes", "minutes"])),
+      matches: num(rawField(entry, ["matchesPlayed", "gamesPlayed", "playedMatches", "appearances", "matches"])),
+      starts: num(rawField(entry, ["starts", "startedMatches", "matchesStarted", "titularidades"])),
+      status: rawField(entry, ["playerStatus", "injuryStatus", "status", "estado"]),
+      injured: rawField(entry, ["injured", "isInjured"]) === true,
+      trendPct: num(rawField(entry, ["valueTrendPercentage", "trendPercentage", "marketValueTrendPercentage", "trendPercent"])),
+      prevValue: num(rawField(entry, ["previousValue", "previousMarketValue", "lastValue", "yesterdayValue"])),
+      clause: num(rawField(entry, ["buyoutClause", "releaseClause", "clause", "clausula"]))
+    };
+    if (out.trendPct == null && out.trend != null && out.value) out.trendPct = out.trend / out.value * 100;
+    out.key = norm(out.name);
+    return out;
+  }
+  function collectPlayers() {
+    var st = gState(); if (!st) return [];
+    var playerOf = gFn("playerOf", function () { return {}; });
+    var bidInfo = gFn("bidInfo", function () { return { amount: null }; });
+    var isFree = gFn("isFreeMarket", function () { return false; });
+    var byKey = {}, order = [];
+    function add(p) {
+      if (!p.name || !p.key) return;
+      var prev = byKey[p.key];
+      if (!prev) { byKey[p.key] = p; order.push(p); return; }
+      // Fusiona: plantilla manda en "mine", mercado en precio/puja, y se
+      // rellena cualquier campo que falte con el de la otra fuente.
+      ["position", "team", "value", "points", "trend", "avg", "lastPoints", "minutes",
+       "matches", "starts", "status", "trendPct", "prevValue", "clause", "raw"].forEach(function (k) {
+        if (prev[k] == null && p[k] != null) prev[k] = p[k];
+      });
+      prev.mine = prev.mine || p.mine;
+      if (p.inMarket) { prev.inMarket = true; prev.freeMarket = p.freeMarket; prev.salePrice = p.salePrice; prev.bid = p.bid; prev.closes = p.closes; }
+      prev.injured = prev.injured || p.injured;
+    }
+    (st.squadRows || []).forEach(function (r) { add(enrich(r, r.raw, { mine: true })); });
+    (st.market || []).forEach(function (m) {
+      var b = bidInfo(m) || {};
+      add(enrich(playerOf(m), m, { inMarket: true, freeMarket: !!isFree(m), salePrice: m.salePrice, bid: b.amount, closes: m.expirationDate }));
+    });
+    (st.players || []).forEach(function (pl) { add(enrich(playerOf(pl), pl, {})); });
+    return order;
+  }
+  function mySquad(players) { return players.filter(function (p) { return p.mine; }); }
+  function marketPlayers(players) { return players.filter(function (p) { return p.inMarket; }); }
+  function weekNumber() {
+    var st = gState();
+    return st ? num(pick(st.week, ["weekNumber", "number"])) : null;
+  }
+  function myMoney() {
+    var st = gState(); if (!st) return null;
+    var moneyOf = gFn("moneyOf", function () { return null; });
+    var m = moneyOf(st.money);
+    if (m == null) m = moneyOf(pick(st.myTeam, ["money", "balance"]));
+    return m;
+  }
+
+  /* ---------- historial de precio ----------
+   * Fuentes, por orden de fiabilidad:
+   *  1. Serie que traiga la API en el jugador (si existe).
+   *  2. state.history (transacciones de mercado de tu liga) de ese jugador.
+   *  3. Instantáneas guardadas en ESTE navegador cada día que abres el panel
+   *     (localStorage, solo nombre/fecha/valor; nunca el token). Así el
+   *     historial real se construye solo con el uso.
+   *  4. Serie derivada y ETIQUETADA como tal: ayer ≈ valor − tendencia. */
+  var SNAP_KEY = "fantasy_alvaro_price_history_v1";
+  function readSnaps() {
+    try { var j = JSON.parse(localStorage.getItem(SNAP_KEY) || "{}"); return isObj(j) ? j : {}; }
+    catch (e) { return {}; }
+  }
+  function recordSnapshots(players) {
+    if (gDemo() || typeof localStorage === "undefined") return;
+    try {
+      var day = new Date().toISOString().slice(0, 10);
+      var snaps = readSnaps(), changed = false;
+      players.forEach(function (p) {
+        if (!p.key || p.value == null || !(p.mine || p.inMarket)) return; // solo plantilla+mercado
+        var arr = Array.isArray(snaps[p.key]) ? snaps[p.key] : [];
+        var last = arr[arr.length - 1];
+        if (last && last.d === day) { if (last.v !== p.value) { last.v = p.value; changed = true; } }
+        else { arr.push({ d: day, v: p.value }); changed = true; }
+        snaps[p.key] = arr.slice(-60);
+      });
+      if (changed) localStorage.setItem(SNAP_KEY, JSON.stringify(snaps));
+    } catch (e) { /* almacenamiento no disponible: sin historial propio */ }
+  }
+  function seriesFromApi(p) {
+    var keys = ["marketValueHistory", "valueHistory", "priceHistory", "valuesHistory", "valueEvolution"];
+    for (var i = 0; i < keys.length; i++) {
+      var arr = rawField(p.raw, [keys[i]]);
+      if (!Array.isArray(arr) || arr.length < 2) continue;
+      var pts = arr.map(function (x) {
+        if (isObj(x)) return { d: pick(x, ["date", "day", "createdAt"]) || null, v: num(pick(x, ["value", "marketValue", "price", "amount"])) };
+        return { d: null, v: num(x) };
+      }).filter(function (x) { return x.v != null; });
+      if (pts.length >= 2) return { points: pts, source: "historial de la API" };
+    }
+    return null;
+  }
+  function priceSeries(p) {
+    var api = seriesFromApi(p);
+    if (api) return api;
+    var st = gState(), pts = [];
+    if (st && p.key) {
+      var playerOf = gFn("playerOf", function () { return {}; });
+      (st.history || []).forEach(function (h) {
+        var hp = playerOf(h);
+        if (norm(hp.name) !== p.key) return;
+        var v = num(pick(h, ["price", "amount", "salePrice", "money"]));
+        var d = parseDate(pick(h, ["date", "createdAt", "expirationDate"]));
+        if (v != null) pts.push({ d: d ? d.toISOString().slice(0, 10) : null, v: v });
+      });
+      pts.sort(function (a, b) { return String(a.d).localeCompare(String(b.d)); });
+      if (pts.length >= 2) return { points: pts, source: "transacciones de tu mercado" };
+    }
+    var snaps = readSnaps()[p.key];
+    if (Array.isArray(snaps) && snaps.length) {
+      pts = snaps.filter(function (s) { return s && num(s.v) != null; })
+                 .map(function (s) { return { d: s.d || null, v: num(s.v) }; });
+      if (p.value != null && (!pts.length || pts[pts.length - 1].v !== p.value))
+        pts.push({ d: new Date().toISOString().slice(0, 10), v: p.value });
+      if (pts.length >= 2) return { points: pts, source: "guardado en este navegador" };
+    }
+    // Derivada: solo valor actual + tendencia de hoy (y valor previo si viene).
+    if (p.value != null && p.prevValue != null && p.prevValue !== p.value)
+      return { points: [{ d: "ayer", v: p.prevValue }, { d: "hoy", v: p.value }], source: "derivada (valor previo + actual)" };
+    if (p.value != null && p.trend != null && p.trend !== 0)
+      return { points: [{ d: "ayer≈", v: p.value - p.trend }, { d: "hoy", v: p.value }], source: "derivada (valor − tendencia de hoy); no es historial real" };
+    if (p.value != null)
+      return { points: [{ d: "hoy", v: p.value }], source: "solo valor actual (sin tendencia ni historial aún)" };
+    return { points: [], source: "sin datos de valor" };
+  }
+  function deltas(points) {
+    var out = [];
+    for (var i = 1; i < points.length; i++) out.push(points[i].v - points[i - 1].v);
+    return out;
+  }
+  function streakOf(points) {
+    var d = deltas(points);
+    if (!d.length) return null;
+    var sign = Math.sign(d[d.length - 1]);
+    if (!sign) return { days: 0, sign: 0 };
+    var n = 0;
+    for (var i = d.length - 1; i >= 0 && Math.sign(d[i]) === sign; i--) n++;
+    return { days: n, sign: sign };
+  }
+
+  /* ---------- sparkline SVG (solo números: sin inyección posible) ---------- */
+  function sparklineSVG(series, opts) {
+    opts = opts || {};
+    var w = opts.width || 320, h = opts.height || 84, pad = 8;
+    var pts = (series && series.points) || [];
+    if (!pts.length) return '<svg width="' + w + '" height="' + h + '" role="img" aria-label="Sin datos de precio"></svg>';
+    var vals = pts.map(function (x) { return x.v; });
+    var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
+    if (min === max) { min -= Math.max(10000, min * 0.01); max += Math.max(10000, max * 0.01); }
+    var x = function (i) { return pts.length === 1 ? w / 2 : pad + i * (w - 2 * pad) / (pts.length - 1); };
+    var y = function (v) { return h - 18 - (v - min) / (max - min) * (h - 34); };
+    var up = vals[vals.length - 1] >= vals[0];
+    var color = up ? "#3fb950" : "#f85149";
+    var line = pts.map(function (pt, i) { return x(i).toFixed(1) + "," + y(pt.v).toFixed(1); }).join(" ");
+    var dots = pts.map(function (pt, i) {
+      return '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(pt.v).toFixed(1) + '" r="3" fill="' + color + '"/>';
+    }).join("");
+    var first = pts[0], last = pts[pts.length - 1];
+    function lbl(v) { return (v / 1e6).toFixed(2).replace(".", ",") + " M€"; }
+    return '<svg width="100%" viewBox="0 0 ' + w + " " + h + '" style="max-width:' + w + 'px;display:block" role="img" ' +
+      'aria-label="Tendencia de precio: de ' + lbl(first.v) + " a " + lbl(last.v) + '">' +
+      (pts.length > 1 ? '<polyline points="' + line + '" fill="none" stroke="' + color + '" stroke-width="2.5" stroke-linejoin="round"/>' : "") +
+      dots +
+      '<text x="' + pad + '" y="' + (h - 4) + '" fill="#9aa7b4" font-size="11">' + lbl(first.v) + "</text>" +
+      '<text x="' + (w - pad) + '" y="' + (h - 4) + '" fill="' + color + '" font-size="11" font-weight="700" text-anchor="end">' + lbl(last.v) + "</text>" +
+      "</svg>";
+  }
+
+  /* ---------- próximos partidos (calendario cargado = jornada actual) ---------- */
+  function calendarMatches() {
+    var st = gState(); if (!st) return [];
+    var asArray = gFn("asArray", function (d) { return Array.isArray(d) ? d : []; });
+    var nameOf = gFn("nameOf", function (v) { return typeof v === "string" ? v : pick(v, ["name", "teamName", "shortName"]); });
+    return asArray(st.calendar, ["calendar", "matches", "data", "elements"]).filter(isObj).map(function (m) {
+      return {
+        home: nameOf(m.local || m.homeTeam) || pick(m, ["localName", "home"]),
+        away: nameOf(m.visitor || m.awayTeam) || pick(m, ["visitorName", "away"]),
+        date: pick(m, ["date", "matchDate", "startDate"]),
+        week: num(pick(m, ["weekNumber", "week", "jornada"]))
+      };
+    }).filter(function (m) { return m.home && m.away; });
+  }
+  function nextMatches(p) {
+    if (!p || !p.team) return [];
+    var team = norm(p.team), out = [];
+    calendarMatches().forEach(function (m) {
+      if (norm(m.home) === team) out.push({ rival: m.away, home: true, date: m.date, week: m.week });
+      else if (norm(m.away) === team) out.push({ rival: m.home, home: false, date: m.date, week: m.week });
+    });
+    return out;
+  }
+  /* Fuerza del rival: valor medio de sus jugadores en el maestro cargado. */
+  function clubStrength(players, clubName) {
+    var key = norm(clubName), vals = [];
+    players.forEach(function (p) { if (norm(p.team) === key && p.value != null) vals.push(p.value); });
+    if (vals.length < 3) return null;
+    vals.sort(function (a, b) { return b - a; });
+    var top = vals.slice(0, 11);
+    return top.reduce(function (a, b) { return a + b; }, 0) / top.length;
+  }
+
+  /* ---------- titularidad proxy y puntos esperados ---------- */
+  function isInjured(p) {
+    if (p.injured) return true;
+    var s = norm(p.status);
+    return /lesion|injured|baja|sancion|suspended/.test(s);
+  }
+  function starterProb(p) {
+    if (isInjured(p)) return { prob: 0.05, source: "lesionado/sancionado según estado" };
+    if (p.starts != null && p.matches) return { prob: clamp(p.starts / p.matches, 0.05, 0.98), source: "titularidades/partidos" };
+    if (p.minutes != null && p.matches) return { prob: clamp(p.minutes / (p.matches * 90), 0.05, 0.98), source: "minutos por partido" };
+    var media = mediaOf(p).value;
+    if (media == null) return { prob: 0.5, source: "sin datos (50% por defecto)" };
+    var prob = media >= 5.5 ? 0.92 : media >= 4.5 ? 0.85 : media >= 3.5 ? 0.75 :
+               media >= 2.5 ? 0.6 : media >= 1.5 ? 0.45 : 0.3;
+    return { prob: prob, source: "proxy por media (los minutos mandan: confirma onces)" };
+  }
+  function mediaOf(p) {
+    if (p.avg != null && p.avg > 0) return { value: p.avg, source: "media de la API" };
+    if (p.points != null && p.matches) return { value: p.points / p.matches, source: "puntos/partidos jugados" };
+    var wk = weekNumber();
+    if (p.points != null && wk && wk > 1) {
+      var m = p.points / (wk - 1);
+      if (m >= 0.2 && m <= 14) return { value: m, source: "puntos/(jornada−1), proxy" };
+    }
+    if (p.points != null && p.points > 0) return { value: clamp(p.points / 10, 0.5, 9), source: "estimación débil desde puntos totales" };
+    return { value: null, source: "sin datos de puntos" };
+  }
+  function expectedPoints(p, players) {
+    players = players || collectPlayers();
+    var media = mediaOf(p), tit = starterProb(p), detalle = [];
+    if (media.value == null) return { xp: null, media: null, titular: tit, rival: null, detalle: ["Sin datos de puntos para estimar."] };
+    var base = media.value;
+    detalle.push("Media " + fmtNum(base, 2) + " (" + media.source + ").");
+    if (p.lastPoints != null) {
+      base = base * 0.75 + p.lastPoints * 0.25;
+      detalle.push("Forma reciente: " + fmtNum(p.lastPoints, 0) + " pts el último partido (mezcla 75/25).");
+    }
+    // La media ya castiga las suplencias; factor suave para no contar doble.
+    var fTit = 0.55 + 0.5 * tit.prob;
+    detalle.push("Titularidad ~" + Math.round(tit.prob * 100) + "% (" + tit.source + ") → factor " + fmtNum(fTit, 2) + ".");
+    var xp = base * fTit, rival = null;
+    var next = nextMatches(p)[0];
+    if (next) {
+      var fRival = 1, strength = clubStrength(players, next.rival);
+      var mine = clubStrength(players, p.team);
+      if (strength && mine) fRival = clamp(1 + (mine - strength) / Math.max(mine, strength) * 0.25, 0.9, 1.1);
+      var fCasa = next.home ? 1.03 : 0.98;
+      xp *= fRival * fCasa;
+      rival = { name: next.rival, home: next.home, date: next.date, factor: fRival * fCasa };
+      detalle.push("Próximo: " + (next.home ? "en casa vs " : "fuera vs ") + next.rival +
+        " (" + fmtDate(next.date) + ") → factor " + fmtNum(fRival * fCasa, 2) +
+        (strength ? " por fuerza del rival (valor de su once tipo)." : " (sin datos del rival, solo casa/fuera)."));
+    } else {
+      detalle.push("Sin próximo partido en el calendario cargado (solo viene la jornada actual): sin corrección por rival.");
+    }
+    if (isInjured(p)) detalle.push("Ojo: consta lesionado/sancionado; esperado casi nulo hasta que vuelva.");
+    return { xp: Math.round(xp * 10) / 10, media: media, titular: tit, rival: rival, detalle: detalle };
+  }
+
+  /* ---------- veredicto vender hoy / mañana / comprar (EXPERTO.md) ---------- */
+  function verdict(p, players) {
+    players = players || collectPlayers();
+    var series = priceSeries(p), d = deltas(series.points), streak = streakOf(series.points);
+    var dHoy = p.trend != null ? p.trend : (d.length ? d[d.length - 1] : null);
+    var dAyer = d.length >= 2 ? d[d.length - 2] : null;
+    var xp = expectedPoints(p, players), tit = xp.titular;
+    var razones = [], accion, confianza = "media";
+    var pct = p.trendPct;
+    if (dHoy != null) razones.push("Hoy " + fmtSignedMoney(dHoy) + (pct != null ? " (" + fmtNum(pct, 2) + "%)" : "") + ".");
+    if (streak && streak.days >= 2)
+      razones.push("Racha de " + streak.days + " días " + (streak.sign > 0 ? "subiendo" : "bajando") +
+        " (" + series.source + ")" + (streak.sign > 0 && streak.days >= 3 ? ": tras 3 subiendo sigue el 87,3%." :
+        streak.sign < 0 && streak.days >= 3 ? ": tras 3 bajando, baja el 88,4%." : "."));
+    if (dHoy != null && dAyer != null && dAyer !== 0) {
+      if (dHoy > 0 && dAyer > 0) razones.push(dHoy >= dAyer
+        ? "Acelera/aguanta el ritmo (hoy ≥ ayer: sigue el 98,2%)."
+        : dHoy < dAyer / 2 ? "Frena fuerte (sube menos de la mitad que ayer: solo sigue el 61,9%)."
+        : "Sube menos que ayer, pero sin frenazo.");
+      if (dHoy < 0 && dAyer < 0) razones.push(dHoy < dAyer ? "La caída acelera." : "La caída frena.");
+    }
+    if (xp.xp != null) razones.push("Esperados ~" + fmtNum(xp.xp) + " pts, titularidad ~" + Math.round(tit.prob * 100) + "%.");
+
+    var sobrepuja = p.inMarket && p.bid != null && p.value && p.bid > p.value * 1.25;
+    if (isInjured(p)) {
+      accion = p.mine ? "VENDER HOY" : "NO COMPRAR";
+      razones.push("Lesionado/sancionado: si es ≥1 mes, vender pronto; no fichar hasta que vuelva a entrenar.");
+      confianza = "alta";
+    } else if (sobrepuja) {
+      accion = "NO COMPRAR";
+      razones.push("La puja actual (" + fmtMoney(p.bid) + ") ya supera el valor en >25%: sobrepujar así es perder (EXPERTO §4).");
+      confianza = "alta";
+    } else if (dHoy != null && dHoy < 0) {
+      var aceleraBajada = dAyer != null && dAyer < 0 && dHoy < dAyer;
+      var rachaBaja = streak && streak.sign < 0 && streak.days >= 3;
+      if (p.mine) {
+        accion = (aceleraBajada || rachaBaja || tit.prob < 0.5) ? "VENDER HOY" : "VENDER MAÑANA";
+        razones.push(accion === "VENDER HOY"
+          ? "Bajando con inercia: cada día que esperas vale menos (el valor cambia ~00:15)."
+          : "Bajada suave y aún juega: aguanta la jornada si lo necesitas en el once y vende mañana si sigue bajando.");
+      } else {
+        accion = "NO COMPRAR";
+        razones.push("Bajada que no frena del todo: no comprar «barato», espera a que toque suelo y gire.");
+      }
+      confianza = rachaBaja || aceleraBajada ? "alta" : "media";
+    } else if (dHoy != null && dHoy > 0) {
+      var frena = dAyer != null && dAyer > 0 && dHoy < dAyer / 2;
+      var techo = streak && streak.sign > 0 && streak.days >= 4 && dAyer != null && dHoy < dAyer;
+      if (p.mine) {
+        accion = (frena || techo) ? "VENDER MAÑANA" : "AGUANTAR";
+        razones.push(accion === "VENDER MAÑANA"
+          ? "Racha larga que desacelera = posible techo: cobra la subida de esta noche (~00:15) y vende mañana."
+          : "Alcista con ritmo: aguantar; vender antes de que frene, no ahora.");
+      } else {
+        accion = frena ? "VIGILAR" : "COMPRAR";
+        razones.push(frena
+          ? "Sube pero frena fuerte: entrar ahora es llegar tarde; vigila si re-acelera."
+          : "Alcista" + (dAyer != null && dHoy >= dAyer ? " y acelera" : "") + ": buen momento de entrada (día 2-3 de racha es lo ideal).");
+      }
+      confianza = dAyer != null ? "alta" : "media";
+    } else {
+      // Sin tendencia: manda el rendimiento/precio y la titularidad.
+      var precio = p.salePrice != null ? p.salePrice : p.value;
+      var chollo = precio != null && precio < 6000000 && mediaOf(p).value >= 3 && tit.prob >= 0.7;
+      if (p.mine) {
+        accion = tit.prob < 0.45 ? "VENDER HOY" : "AGUANTAR";
+        razones.push(tit.prob < 0.45
+          ? "Ni juega ni sube: hueco muerto, vende y rota a una racha alcista."
+          : "Sin señal de precio; por puntos/titularidad se queda.");
+      } else {
+        accion = chollo ? "COMPRAR" : "VIGILAR";
+        razones.push(chollo
+          ? "Perfil chollo: <6 M€, media ≥3 y titular probable (falta confirmar racha de subidas)."
+          : "Sin tendencia ni perfil chollo claro: vigilar, no pujar a ciegas.");
+      }
+      confianza = "baja";
+      razones.push("Sin dato de tendencia hoy: veredicto solo por puntos/titularidad.");
+    }
+    var techoPuja = null;
+    if (!p.mine && (accion === "COMPRAR" || accion === "VIGILAR") && p.value) {
+      var base = p.salePrice != null ? p.salePrice : p.value;
+      techoPuja = Math.round(Math.min(base * 1.15, base + Math.max(0, (dHoy || 0) * 2)) / 1000) * 1000;
+      razones.push("Techo de puja orientativo: " + fmtMoney(techoPuja) + " (no pagar +40% por algo que subirá ~10%).");
+    }
+    return { accion: accion, razones: razones, confianza: confianza, xp: xp, series: series, streak: streak, techoPuja: techoPuja };
+  }
+
+  /* ---------- mejor once y chollos ---------- */
+  var FORMATIONS = [[3,4,3],[3,5,2],[4,3,3],[4,4,2],[4,5,1],[5,3,2],[5,4,1]];
+  function bestXI(players) {
+    players = players || collectPlayers();
+    var squad = mySquad(players).map(function (p) {
+      return { p: p, xp: expectedPoints(p, players).xp || 0 };
+    });
+    var byPos = { "Portero": [], "Defensa": [], "Centrocampista": [], "Delantero": [] };
+    squad.forEach(function (x) { if (byPos[x.p.position]) byPos[x.p.position].push(x); });
+    Object.keys(byPos).forEach(function (k) { byPos[k].sort(function (a, b) { return b.xp - a.xp; }); });
+    var best = null;
+    FORMATIONS.forEach(function (f) {
+      var need = { "Portero": 1, "Defensa": f[0], "Centrocampista": f[1], "Delantero": f[2] };
+      var xi = [], total = 0, ok = true;
+      Object.keys(need).forEach(function (pos) {
+        if (byPos[pos].length < need[pos]) { ok = false; return; }
+        byPos[pos].slice(0, need[pos]).forEach(function (x) { xi.push(x); total += x.xp; });
+      });
+      if (ok && (!best || total > best.total)) best = { formation: f.join("-"), xi: xi, total: Math.round(total * 10) / 10, complete: true };
+    });
+    if (best) return best;
+    // Plantilla incompleta: once parcial con lo que hay + huecos.
+    var xi2 = [], total2 = 0;
+    [["Portero",1],["Defensa",4],["Centrocampista",4],["Delantero",2]].forEach(function (cfg) {
+      byPos[cfg[0]].slice(0, cfg[1]).forEach(function (x) { xi2.push(x); total2 += x.xp; });
+    });
+    return { formation: "parcial (plantilla incompleta)", xi: xi2, total: Math.round(total2 * 10) / 10, complete: false };
+  }
+  function chollos(players, limit) {
+    players = players || collectPlayers();
+    var scored = marketPlayers(players).filter(function (p) { return !p.mine && !isInjured(p); }).map(function (p) {
+      var precio = p.salePrice != null ? p.salePrice : p.value;
+      var media = mediaOf(p).value, tit = starterProb(p).prob;
+      var xp = expectedPoints(p, players).xp;
+      var strict = precio != null && precio < 6000000 && media >= 3 && tit >= 0.7 && (p.trend == null || p.trend >= 0);
+      var score = (xp || 0) * 2 + (precio ? clamp(6000000 / precio, 0, 3) : 0) +
+                  (p.trend && precio ? clamp(p.trend / precio * 100, -2, 3) : 0) + tit * 2;
+      return { p: p, precio: precio, media: media, tit: tit, xp: xp, strict: strict, score: score };
+    }).sort(function (a, b) { return (b.strict - a.strict) || (b.score - a.score); });
+    return scored.slice(0, limit || 5);
+  }
+
+  /* ---------- chatbot local experto (sin API externa) ---------- */
+  function findPlayersInText(text, players) {
+    var t = " " + norm(text) + " ", hits = [];
+    players.forEach(function (p) {
+      if (!p.key) return;
+      var score = 0;
+      if (t.indexOf(" " + p.key + " ") >= 0) score = 100 + p.key.length;
+      else {
+        var parts = p.key.split(" ").filter(function (w) { return w.length >= 4; });
+        var last = parts[parts.length - 1];
+        if (last && t.indexOf(" " + last + " ") >= 0) score = 50 + last.length;
+        else if (parts.some(function (w) { return t.indexOf(" " + w + " ") >= 0; })) score = 30;
+      }
+      if (score) hits.push({ p: p, score: score });
+    });
+    hits.sort(function (a, b) { return b.score - a.score; });
+    var seen = {}, out = [];
+    hits.forEach(function (h) { if (!seen[h.p.key]) { seen[h.p.key] = 1; out.push(h.p); } });
+    return out;
+  }
+  function playerLine(p, players) {
+    var v = verdict(p, players);
+    return p.name + " (" + (p.position || "—") + (p.team ? ", " + p.team : "") + "): " + fmtMoney(p.value) +
+      (p.trend != null ? ", hoy " + fmtSignedMoney(p.trend) : "") +
+      (v.xp.xp != null ? ", esperados ~" + fmtNum(v.xp.xp) + " pts" : "") +
+      (p.mine ? " [tu plantilla]" : p.inMarket ? " [en mercado, salida " + fmtMoney(p.salePrice) + "]" : "") + ".";
+  }
+  function ask(question, players) {
+    players = players || collectPlayers();
+    var q = norm(question), found = findPlayersInText(question, players);
+    var lines = [], focus = null;
+    if (!players.length) return { lines: ["Todavía no hay datos cargados: conecta tu cuenta o entra en modo demo y pregúntame otra vez."], player: null };
+    if (/^(hola|buenas|hey)\b/.test(q) || /ayuda|que puedes|que sabes/.test(q)) {
+      lines = ["Soy tu experto local: respondo solo con los datos cargados en esta página, sin enviar nada fuera (ni tu token).",
+        "Prueba: «¿vendo a X?», «¿compro a X?», «mejor once», «chollos», «¿quién sube?», «¿quién baja?», «compara X y Y», «próximo partido de X», «qué hago hoy», «cuánto dinero tengo»."];
+    } else if (/mejor once|alineacion|a quien pongo|once titular|capitan/.test(q)) {
+      var xi = bestXI(players);
+      lines.push("Mejor once por puntos esperados (" + xi.formation + ", ~" + fmtNum(xi.total) + " pts):");
+      ["Portero", "Defensa", "Centrocampista", "Delantero"].forEach(function (pos) {
+        var names = xi.xi.filter(function (x) { return x.p.position === pos; })
+          .map(function (x) { return x.p.name + " (" + fmtNum(x.xp) + ")"; });
+        if (names.length) lines.push(pos + ": " + names.join(", ") + ".");
+      });
+      var cap = xi.xi.slice().sort(function (a, b) { return b.xp - a.xp; })[0];
+      if (cap) lines.push("Capitán (Premium): " + cap.p.name + ", el de mayor esperado; si persigues al líder, el de más techo es un delantero titular.");
+      if (!xi.complete) lines.push("Ojo: tu plantilla cargada no da para un once completo; mira los chollos para tapar huecos.");
+      lines.push("Recuerda: saldo positivo y once guardado antes del primer partido, o 0 puntos.");
+    } else if (/chollo|ganga|barato|fichaje|a quien ficho|que compro/.test(q)) {
+      var ch = chollos(players, 5);
+      if (!ch.length) lines.push("No hay jugadores en el mercado cargado ahora mismo.");
+      else {
+        lines.push("Chollos del mercado (criterio EXPERTO: <6 M€, media ≥3, titular probable, no bajando):");
+        ch.forEach(function (c, i) {
+          lines.push((i + 1) + ". " + playerLine(c.p, players) + (c.strict ? " Cumple el perfil chollo." : " No cumple todo el perfil; es lo mejor que hay."));
+        });
+        focus = ch[0].p;
+      }
+    } else if (/quien sube|subiendo|alcista|tendencia/.test(q) && !found.length) {
+      var up = players.filter(function (p) { return p.trend > 0; }).sort(function (a, b) { return b.trend - a.trend; }).slice(0, 6);
+      lines.push(up.length ? "Subiendo hoy (de tus datos cargados):" : "Nadie sube hoy en los datos cargados (o la API no trae tendencia).");
+      up.forEach(function (p) { lines.push("• " + playerLine(p, players) + " → " + verdict(p, players).accion + "."); });
+    } else if (/quien baja|bajando|bajista/.test(q) && !found.length) {
+      var down = players.filter(function (p) { return p.trend < 0; }).sort(function (a, b) { return a.trend - b.trend; }).slice(0, 6);
+      lines.push(down.length ? "Bajando hoy:" : "Nadie baja hoy en los datos cargados (o la API no trae tendencia).");
+      down.forEach(function (p) { lines.push("• " + playerLine(p, players) + " → " + verdict(p, players).accion + "."); });
+    } else if (/dinero|saldo|presupuesto|cuanto tengo/.test(q)) {
+      var money = myMoney(), squad = mySquad(players);
+      var value = squad.reduce(function (s, p) { return s + (p.value || 0); }, 0);
+      lines.push("Dinero: " + fmtMoney(money) + ". Valor de tu plantilla cargada: " + fmtMoney(value || null) + " (" + squad.length + " jugadores).");
+      if (money != null && money < 0) lines.push("Estás en negativo: vende antes de la jornada o puntúas 0. La deuda (hasta 20%) solo sirve para pujar.");
+      else lines.push("Reserva orientativa: 5-15% del presupuesto sin gastar para oportunidades (EXPERTO §6).");
+    } else if (/oferta/.test(q)) {
+      var st = gState(), offers = (st && st.offers) || [];
+      var n = offers.reduce(function (s, o) { return s + ((o.offers || []).length); }, 0);
+      lines.push(n ? "Tienes " + n + " oferta(s) por tus jugadores en mercado: míralas en la tarjeta de ofertas antes de que cierren (caducan a 3 días)."
+                   : "Sin ofertas visibles por tus jugadores ahora mismo.");
+    } else if (/que hago hoy|plan|resumen/.test(q)) {
+      var mine = mySquad(players);
+      var acts = mine.map(function (p) { return { p: p, v: verdict(p, players) }; });
+      ["VENDER HOY", "VENDER MAÑANA"].forEach(function (a) {
+        var list = acts.filter(function (x) { return x.v.accion === a; });
+        if (list.length) lines.push(a + ": " + list.map(function (x) { return x.p.name; }).join(", ") + ".");
+      });
+      var buys = chollos(players, 3).filter(function (c) { return c.strict; });
+      if (buys.length) lines.push("Chollos a mirar: " + buys.map(function (c) { return c.p.name + " (" + fmtMoney(c.precio) + ")"; }).join(", ") + ".");
+      var money2 = myMoney();
+      if (money2 != null && money2 < 0) lines.push("Prioridad: salir del negativo (" + fmtMoney(money2) + ") antes de la jornada.");
+      if (!lines.length) lines.push("Día tranquilo: nadie pide venta urgente. Revisa el mercado antes del cierre y confirma onces.");
+      lines.push("Los valores cambian ~00:15: «vender mañana» = cobrar la subida de esta noche y vender después.");
+    } else if (/compara|mejor.*o\b/.test(q) && found.length >= 2) {
+      found.slice(0, 2).forEach(function (p) {
+        var v = verdict(p, players);
+        lines.push(playerLine(p, players) + " Veredicto: " + v.accion + " (confianza " + v.confianza + ").");
+      });
+      var a = expectedPoints(found[0], players).xp || 0, b = expectedPoints(found[1], players).xp || 0;
+      lines.push("Por puntos esperados gana " + (a >= b ? found[0].name : found[1].name) + " (" + fmtNum(Math.max(a, b)) + " vs " + fmtNum(Math.min(a, b)) + ").");
+      focus = found[0];
+    } else if (/proximo partido|calendario|contra quien|cuando juega/.test(q) && found.length) {
+      focus = found[0];
+      var next = nextMatches(focus);
+      lines.push(playerLine(focus, players));
+      if (next.length) next.forEach(function (m) {
+        lines.push("Próximo: " + (m.home ? "en casa vs " : "fuera vs ") + m.rival + ", " + fmtDate(m.date) + ".");
+      });
+      else lines.push("No sale su equipo en el calendario cargado (solo viene la jornada actual y el nombre del club puede no coincidir).");
+      lines.push("Calendario duro de 3+ rivales = vender antes; racha fácil = comprar ~2 jornadas antes (EXPERTO §7).");
+    } else if (found.length) {
+      focus = found[0];
+      var v2 = verdict(focus, players);
+      var intent = /vend/.test(q) ? "vender" : /compr|fich|puj|clausul/.test(q) ? "comprar" : null;
+      lines.push(playerLine(focus, players));
+      lines.push("Veredicto: " + v2.accion + " (confianza " + v2.confianza + ").");
+      v2.razones.forEach(function (r) { lines.push("• " + r); });
+      v2.xp.detalle.forEach(function (r) { lines.push("• " + r); });
+      var nm = nextMatches(focus)[0];
+      if (nm) lines.push("Próximo partido: " + (nm.home ? "en casa vs " : "fuera vs ") + nm.rival + ", " + fmtDate(nm.date) + ".");
+      if (intent === "comprar" && focus.mine) lines.push("Ya es tuyo: no hay que comprarlo.");
+      if (intent === "vender" && !focus.mine) lines.push("No está en tu plantilla cargada, así que no puedes venderlo; el veredicto vale como señal de mercado.");
+      if (focus.clause != null) lines.push("Cláusula: " + fmtMoney(focus.clause) + (focus.value && focus.clause < focus.value * 1.2 ? " — pegada al valor: ojo, te lo pueden clausular; valora blindaje ~48 h antes del primer partido." : "."));
+    } else {
+      lines = ["No he encontrado ese jugador en tu plantilla/mercado cargados. Prueba con el nombre tal cual sale en la tabla, o pregunta «chollos», «mejor once» o «qué hago hoy»."];
+    }
+    return { lines: lines, player: focus };
+  }
+
+  /* ---------- UI inyectada (sin tocar index.html) ---------- */
+  function el(tag, text, cls) {
+    var n = document.createElement(tag);
+    if (text != null) n.textContent = String(text);
+    if (cls) n.className = cls;
+    return n;
+  }
+  function clear(node) { while (node && node.firstChild) node.removeChild(node.firstChild); }
+  var ui = { built: false, signature: "", selectedKey: "", chatLog: null, chatInput: null, detailBox: null, verdictBox: null, select: null };
+
+  function renderDetail(p, players) {
+    var box = ui.detailBox; if (!box) return;
+    clear(box);
+    if (!p) { box.appendChild(el("p", "Carga tu liga (o el modo demo) y elige un jugador.", "mut")); return; }
+    var v = verdict(p, players), xp = v.xp;
+    box.appendChild(el("h3", p.name + " — " + (p.position || "—") + (p.team ? " · " + p.team : "") +
+      (p.mine ? " · tu plantilla" : p.inMarket ? " · en mercado" : "")));
+    var spark = el("div"); spark.innerHTML = sparklineSVG(v.series); box.appendChild(spark); // solo números generados aquí
+    box.appendChild(el("p", "Serie: " + v.series.source + ". Valor " + fmtMoney(p.value) +
+      (p.trend != null ? " · hoy " + fmtSignedMoney(p.trend) + (p.trendPct != null ? " (" + fmtNum(p.trendPct, 2) + "%)" : "") : "") +
+      (p.salePrice != null ? " · salida " + fmtMoney(p.salePrice) : "") +
+      (p.bid != null ? " · puja " + fmtMoney(p.bid) : "") + ".", "sub"));
+    var badge = el("p");
+    var strong = el("strong", "Veredicto: " + v.accion + " ");
+    strong.className = /VENDER HOY|NO COMPRAR/.test(v.accion) ? "bad" : /COMPRAR|AGUANTAR/.test(v.accion) ? "ok" : "warn";
+    badge.appendChild(strong);
+    badge.appendChild(el("span", "(confianza " + v.confianza + ")", "mut"));
+    box.appendChild(badge);
+    var ul = el("ul");
+    v.razones.forEach(function (r) { ul.appendChild(el("li", r)); });
+    box.appendChild(ul);
+    box.appendChild(el("h3", "Puntos esperados: " + (xp.xp != null ? "~" + fmtNum(xp.xp) : "—")));
+    var ul2 = el("ul");
+    xp.detalle.forEach(function (r) { ul2.appendChild(el("li", r)); });
+    box.appendChild(ul2);
+    box.appendChild(el("h3", "Próximos partidos"));
+    var next = nextMatches(p);
+    if (next.length) {
+      var ul3 = el("ul");
+      next.forEach(function (m) {
+        ul3.appendChild(el("li", (m.home ? "En casa vs " : "Fuera vs ") + m.rival + " — " + fmtDate(m.date)));
+      });
+      box.appendChild(ul3);
+      box.appendChild(el("p", "El calendario cargado solo trae la jornada actual.", "sub"));
+    } else box.appendChild(el("p", "Sin partido en el calendario cargado para su equipo (o el nombre del club no coincide).", "mut"));
+  }
+  function renderVerdicts(players) {
+    var box = ui.verdictBox; if (!box) return;
+    clear(box);
+    var mine = mySquad(players);
+    if (!mine.length) { box.appendChild(el("p", "Sin plantilla cargada todavía.", "mut")); return; }
+    var tableFn = gFn("table", null);
+    var rows = mine.map(function (p) {
+      var v = verdict(p, players);
+      return { cells: [p.name, fmtMoney(p.value), p.trend != null ? fmtSignedMoney(p.trend) : "—",
+                       v.xp.xp != null ? fmtNum(v.xp.xp) : "—", v.accion],
+               _click: function () { ui.selectedKey = p.key; if (ui.select) ui.select.value = p.key; renderDetail(p, players); } };
+    });
+    if (tableFn) tableFn(box, ["Jugador", "Valor", "Hoy", "Esperados", "Veredicto"], rows);
+    else rows.forEach(function (r) { box.appendChild(el("p", r.cells.join(" · "))); });
+    var ch = chollos(players, 3);
+    if (ch.length) box.appendChild(el("p", "Chollos a mirar: " + ch.map(function (c) {
+      return c.p.name + " (" + fmtMoney(c.precio) + (c.strict ? ", perfil chollo" : "") + ")";
+    }).join(" · ") + ".", "sub"));
+  }
+  function refreshAnalysis() {
+    var players = collectPlayers();
+    recordSnapshots(players);
+    var sig = players.map(function (p) { return p.key + ":" + p.value + ":" + p.trend + ":" + (p.mine ? 1 : 0); }).join("|") + "#" + weekNumber();
+    if (sig === ui.signature) return;
+    ui.signature = sig;
+    if (ui.select) {
+      var prev = ui.selectedKey;
+      clear(ui.select);
+      var relevant = players.filter(function (p) { return p.mine || p.inMarket; });
+      relevant.forEach(function (p) {
+        var o = el("option", p.name + (p.mine ? " (mío)" : " (mercado)"));
+        o.value = p.key; ui.select.appendChild(o);
+      });
+      var chosen = relevant.filter(function (p) { return p.key === prev; })[0] || relevant[0] || null;
+      ui.selectedKey = chosen ? chosen.key : "";
+      if (chosen) ui.select.value = chosen.key;
+      renderDetail(chosen, players);
+    }
+    renderVerdicts(players);
+  }
+  function chatSay(who, lines, player, players) {
+    if (!ui.chatLog) return;
+    var wrap = el("div", null, "card");
+    wrap.style.margin = "8px 0"; wrap.style.padding = "10px 12px";
+    wrap.appendChild(el("strong", who));
+    lines.forEach(function (l) { wrap.appendChild(el("p", l)); });
+    if (player) {
+      var spark = el("div"); spark.innerHTML = sparklineSVG(priceSeries(player), { width: 260, height: 70 });
+      wrap.appendChild(spark);
+      wrap.appendChild(el("p", "Serie: " + priceSeries(player).source + ".", "sub"));
+    }
+    ui.chatLog.appendChild(wrap);
+    wrap.scrollIntoView({ block: "nearest" });
+  }
+  function buildUI() {
+    if (ui.built || typeof document === "undefined") return;
+    var grid = document.getElementById("dataGrid");
+    if (!grid) return;
+    ui.built = true;
+
+    var card = el("section", null, "card wide"); card.id = "expertCard";
+    card.appendChild(el("h2", "Análisis experto (local)"));
+    card.appendChild(el("p", "Tendencia, puntos esperados, próximos partidos y veredicto vender hoy/mañana/comprar con las reglas de EXPERTO.md. Todo se calcula en tu navegador con los datos ya cargados; nada sale fuera.", "sub"));
+    var label = el("label", "Jugador (plantilla y mercado)"); label.setAttribute("for", "expertPlayerSelect");
+    card.appendChild(label);
+    ui.select = el("select"); ui.select.id = "expertPlayerSelect";
+    ui.select.addEventListener("change", function () {
+      ui.selectedKey = ui.select.value;
+      var players = collectPlayers();
+      renderDetail(players.filter(function (p) { return p.key === ui.selectedKey; })[0] || null, players);
+    });
+    card.appendChild(ui.select);
+    ui.detailBox = el("div"); card.appendChild(ui.detailBox);
+    card.appendChild(el("h3", "Veredictos de tu plantilla (toca uno para ver el detalle)"));
+    ui.verdictBox = el("div"); card.appendChild(ui.verdictBox);
+    grid.appendChild(card);
+
+    var chat = el("section", null, "card wide"); chat.id = "expertChatCard";
+    chat.appendChild(el("h2", "Pregunta al experto"));
+    chat.appendChild(el("p", "Chatbot local sin API externa: responde con tu plantilla y tu mercado cargados. Tu token nunca se envía a terceros.", "sub"));
+    ui.chatLog = el("div"); chat.appendChild(ui.chatLog);
+    var chips = el("div", null, "row");
+    ["Qué hago hoy", "Mejor once", "Chollos", "¿Quién sube?", "¿Quién baja?"].forEach(function (txt) {
+      var b = el("button", txt, "sec"); b.type = "button";
+      b.addEventListener("click", function () { submitChat(txt); });
+      chips.appendChild(b);
+    });
+    chat.appendChild(chips);
+    ui.chatInput = el("input");
+    ui.chatInput.id = "expertChatInput";
+    ui.chatInput.placeholder = "Ej.: ¿vendo a …? · ¿compro a …? · compara X y Y";
+    ui.chatInput.setAttribute("aria-label", "Pregunta al experto");
+    chat.appendChild(ui.chatInput);
+    var send = el("button", "Preguntar"); send.type = "button";
+    send.addEventListener("click", function () { submitChat(ui.chatInput.value); });
+    ui.chatInput.addEventListener("keydown", function (e) { if (e.key === "Enter") submitChat(ui.chatInput.value); });
+    chat.appendChild(send);
+    grid.appendChild(chat);
+
+    refreshAnalysis();
+    // El panel principal repinta squadBox/marketBox/status al cargar: ahí refrescamos.
+    if (typeof MutationObserver !== "undefined") {
+      var timer = null;
+      var obs = new MutationObserver(function () {
+        clearTimeout(timer); timer = setTimeout(refreshAnalysis, 350);
+      });
+      ["squadBox", "marketBox", "status"].forEach(function (id) {
+        var n = document.getElementById(id);
+        if (n) obs.observe(n, { childList: true, subtree: true, characterData: true });
+      });
+    }
+  }
+  function submitChat(text) {
+    text = String(text || "").trim();
+    if (!text) return;
+    var players = collectPlayers();
+    chatSay("Tú", [text], null, players);
+    var ans = ask(text, players);
+    chatSay("Experto", ans.lines, ans.player, players);
+    if (ui.chatInput) ui.chatInput.value = "";
+  }
+  if (typeof document !== "undefined") {
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", buildUI);
+    else buildUI();
+  }
+
+  var api = {
+    collectPlayers: collectPlayers, priceSeries: priceSeries, sparklineSVG: sparklineSVG,
+    expectedPoints: expectedPoints, nextMatches: nextMatches, verdict: verdict,
+    bestXI: bestXI, chollos: chollos, ask: ask, refresh: refreshAnalysis
+  };
+  if (typeof window !== "undefined") window.FantasyFeatures = api;
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+})();
+
+</script>
+<script>document.querySelectorAll('.nav-link,.bottom-nav-item').forEach(a=>a.addEventListener('click',()=>{document.querySelectorAll('.nav-link,.bottom-nav-item').forEach(x=>x.classList.toggle('is-active',x.getAttribute('href')===a.getAttribute('href')));}));</script>
 </body>
 </html>
