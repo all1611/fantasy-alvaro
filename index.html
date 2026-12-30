@@ -51,8 +51,14 @@ ul{margin:.4em 0;padding-left:1.2em}li{margin:.35em 0}.kpi{display:grid;grid-tem
 <textarea id="codeInput" autocomplete="off" spellcheck="false" placeholder="authredirect://com.lfp.laligafantasy?code=..."></textarea>
 <div class="row">
 <button id="btnExchange" type="button">Conectar con ese código</button>
-<button id="btnLogout" type="button" class="danger">Borrar sesión de este navegador</button>
 </div>
+<details open>
+<summary>Conectar con el código del móvil (para el ordenador)</summary>
+<p class="sub">En la app del móvil, ya conectado, pulsa «Generar código para el ordenador» y escribe aquí ese código. Se conecta la misma cuenta, sin iniciar sesión otra vez, y la conexión queda guardada en este ordenador.</p>
+<label for="pairInput">Código del móvil</label>
+<input id="pairInput" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX" style="text-transform:uppercase">
+<button id="btnPair" type="button">Conectar con el código del móvil</button>
+</details>
 <details>
 <summary>Proxy propio (recomendado si falla por CORS)</summary>
 <p class="sub">GitHub Pages puede bloquear las llamadas directas a LaLiga por CORS. La solución segura es <em>tu propio</em> proxy gratuito de Cloudflare Worker (código abajo). <strong>No uses proxies públicos de terceros</strong>: tu token pasaría por manos desconocidas.</p>
@@ -71,9 +77,18 @@ ul{margin:.4em 0;padding-left:1.2em}li{margin:.35em 0}.kpi{display:grid;grid-tem
 <textarea id="tokenInput" autocomplete="off" spellcheck="false"></textarea>
 <button id="btnSaveToken" type="button" class="sec">Guardar token y cargar</button>
 </details>
-<p id="status" role="status" aria-live="polite"></p>
 </section>
 
+<section class="card hidden" id="pairCard">
+<h2>Conectar el ordenador</h2>
+<p class="sub">Genera un código y escríbelo en la web de Fantasy Álvaro en el ordenador («Conectar con el código del móvil»). Vale 10 minutos y solo sirve una vez. La sesión de aquí no se cierra.</p>
+<button id="btnGenPair" type="button">Generar código para el ordenador</button>
+<p id="pairCode" style="font-size:1.6rem;font-weight:800;letter-spacing:.12em;margin:.5em 0"></p>
+<p class="sub" id="pairHint"></p>
+<div class="row"><button id="btnLogout2" type="button" class="danger">Borrar sesión de este dispositivo</button></div>
+</section>
+
+<p id="status" role="status" aria-live="polite"></p>
 <section class="card hidden" id="leagueCard">
 <h2>2. Tu liga</h2>
 <label for="leagueSelect">Liga</label>
@@ -102,7 +117,7 @@ ul{margin:.4em 0;padding-left:1.2em}li{margin:.35em 0}.kpi{display:grid;grid-tem
 <section class="card"><h2>Actividad reciente</h2><div id="activityBox"></div></section>
 </div>
 
-<footer class="sub"><p>Token guardado solo en <code>localStorage</code> de este navegador. «Borrar sesión» lo elimina. Esta página no hace ninguna operación de escritura en Fantasy.</p></footer>
+<footer class="sub"><p>Sesión guardada en este dispositivo (en la app, en su almacenamiento nativo) hasta que pulses «Borrar sesión». Esta página no hace ninguna operación de escritura en Fantasy.</p></footer>
 </main>
 
 <script src="capacitor.js"></script>
@@ -117,14 +132,32 @@ const AUTH_BASE="https://login.laliga.es/laligadspprob2c.onmicrosoft.com/oauth2/
 const POLICY="B2C_1A_5ULAIP_PARAMETRIZED_SIGNIN";
 const API_BASE="https://fantasy-api.llt-services.com/api";
 const CMP="/v1/competition/1";
-const LS={token:"fantasy_alvaro_token",refresh:"fantasy_alvaro_refresh",proxy:"fantasy_alvaro_proxy",verifier:"fantasy_alvaro_pkce_verifier",state:"fantasy_alvaro_state",nonce:"fantasy_alvaro_nonce",league:"fantasy_alvaro_league"};
+const LS={token:"fantasy_alvaro_token",refresh:"fantasy_alvaro_refresh",proxy:"fantasy_alvaro_proxy",verifier:"fantasy_alvaro_pkce_verifier",state:"fantasy_alvaro_state",nonce:"fantasy_alvaro_nonce",league:"fantasy_alvaro_league",pair:"fantasy_alvaro_pair",tokenAt:"fantasy_alvaro_token_at"};
 const $=id=>document.getElementById(id);
 if(IS_NATIVE)try{localStorage.removeItem(LS.proxy);}catch(e){} // en la app no hay CORS ni proxy
 // localStorage puede fallar (modo privado, webview): respaldo en memoria para que la página no se rompa.
 const memStore={};
-function storeGet(k){if(k in memStore)return memStore[k];try{return localStorage.getItem(k);}catch(e){return null;}}
-function storeSet(k,v){try{localStorage.setItem(k,v);delete memStore[k];}catch(e){memStore[k]=v;}}
-function storeRemove(k){delete memStore[k];try{localStorage.removeItem(k);}catch(e){}}
+// En la app, la sesión se guarda TAMBIÉN en SharedPreferences nativas (AndroidBridge):
+// sobrevive a reinicios, a que la WebView cargue la copia local (file://) en vez de
+// la remota (https://, otro origen = otro localStorage) y a limpiezas de caché.
+const NATIVE_PREFS=!!(window.AndroidBridge&&window.AndroidBridge.prefGet&&window.AndroidBridge.prefSet);
+function storeGet(k){
+  if(k in memStore)return memStore[k];
+  if(NATIVE_PREFS){try{const v=window.AndroidBridge.prefGet(k);if(v!=null&&v!=="")return v;}catch(e){}}
+  try{const v=localStorage.getItem(k);if(v!=null&&NATIVE_PREFS){try{window.AndroidBridge.prefSet(k,v);}catch(e){}}return v;}catch(e){return null;}
+}
+function storeSet(k,v){
+  if(NATIVE_PREFS){try{window.AndroidBridge.prefSet(k,String(v));}catch(e){}}
+  try{localStorage.setItem(k,v);delete memStore[k];}catch(e){if(!NATIVE_PREFS)memStore[k]=v;}
+}
+function storeRemove(k){delete memStore[k];if(NATIVE_PREFS){try{window.AndroidBridge.prefRemove(k);}catch(e){}}try{localStorage.removeItem(k);}catch(e){}}
+function isConnected(){return !!storeGet(LS.token);}
+function updateConnectedUI(){
+  const c=isConnected()&&!demo;
+  $("loginCard").classList.toggle("hidden",c);
+  $("pairCard").classList.toggle("hidden",!c);
+  if(c)$("sessionPill").textContent="Sesión conectada y guardada";
+}
 let demo=false,state=blankState(),cachedPlayerIndex=null,loadSeq=0,rivalSeq=0,exchanging=false,refreshPromise=null;
 const rivalCache=new Map();
 const busyTokens=new Set();
@@ -458,6 +491,9 @@ async function tokenPost(params,label,expectNonce){
   }
   storeSet(LS.token,tok);
   if(data.refresh_token)storeSet(LS.refresh,data.refresh_token);
+  storeSet(LS.tokenAt,String(Date.now()));
+  updateConnectedUI();
+  pairSyncPush();
   return true;
 }
 function refreshToken(){
@@ -472,11 +508,125 @@ function refreshToken(){
   return refreshPromise;
 }
 async function maybeRefreshExpired(){
+  await pairSyncPull();
   const tok=storeGet(LS.token);
-  if(tok&&tokenExpired(tok)&&storeGet(LS.refresh))await refreshToken();
+  if((!tok||tokenExpired(tok))&&storeGet(LS.refresh))await refreshToken();
 }
 function b64url(buf){return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
 function randomStr(n){const a=new Uint8Array(n);crypto.getRandomValues(a);return b64url(a.buffer).slice(0,n);}
+// ===== Código móvil -> ordenador =====
+// La app cifra {token,refresh} con una clave derivada del código (PBKDF2+AES-GCM)
+// y sube solo el cifrado a Supabase Storage (bucket público ya usado por Álvaro).
+// Sin el código (12 caracteres, ~60 bits) el cifrado no se puede abrir. Tras
+// conectar, móvil y ordenador sincronizan el refresh cifrado con el mismo código
+// para que renovar en uno no cierre la sesión del otro.
+const SB_URL="https://ohsgmiogtyjiddkfoanf.supabase.co";
+const SB_KEY="sb_publishable_XWt3DXsOfVuwh7kZgDicJw_Un3YuGD1";
+const PAIR_ALPHABET="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function pairNormalize(c){return String(c||"").toUpperCase().replace(/[^A-Z0-9]/g,"");}
+function pairFormat(c){return c.replace(/(.{4})(?=.)/g,"$1-");}
+function b64(buf){return btoa(String.fromCharCode(...new Uint8Array(buf)));}
+function unb64(t){const bin=atob(t);const a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return a;}
+async function pairObjectName(code){
+  const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("fantasy-pair:"+code));
+  return "fantasy-pair/"+[...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,"0")).join("").slice(0,40)+".json";
+}
+async function pairKey(code,salt){
+  const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(code),"PBKDF2",false,["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:150000,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+}
+async function pairUpload(code,payload){
+  const salt=crypto.getRandomValues(new Uint8Array(16));
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const key=await pairKey(code,salt);
+  const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(JSON.stringify(payload)));
+  const name=await pairObjectName(code);
+  const res=await fetchWithTimeout(SB_URL+"/storage/v1/object/product-images/"+name,{
+    method:"POST",
+    headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json","x-upsert":"true"},
+    body:JSON.stringify({v:1,salt:b64(salt.buffer),iv:b64(iv.buffer),ct:b64(ct)})});
+  if(!res.ok)throw new Error("No se pudo subir el código ("+res.status+"). Revisa la conexión e inténtalo otra vez.");
+}
+async function pairDownload(code){
+  const name=await pairObjectName(code);
+  const res=await fetchWithTimeout(SB_URL+"/storage/v1/object/public/product-images/"+name+"?t="+Date.now());
+  if(!res.ok)throw new Error("Ese código no existe o ya caducó. Genera uno nuevo en el móvil.");
+  const j=await res.json().catch(()=>null);
+  if(!j||!j.ct)throw new Error("Ese código ya se usó o caducó. Genera uno nuevo en el móvil.");
+  try{
+    const key=await pairKey(code,unb64(j.salt));
+    const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(j.iv)},key,unb64(j.ct));
+    return JSON.parse(new TextDecoder().decode(pt));
+  }catch(e){throw new Error("Código incorrecto. Revisa las letras y números.");}
+}
+async function pairBurn(code){
+  try{
+    const name=await pairObjectName(code);
+    await fetchWithTimeout(SB_URL+"/storage/v1/object/product-images/"+name,{
+      method:"POST",
+      headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json","x-upsert":"true"},
+      body:JSON.stringify({used:true})});
+  }catch(e){}
+}
+function pairPayload(exp){
+  return {token:storeGet(LS.token),refresh:storeGet(LS.refresh),league:storeGet(LS.league),
+          at:Number(storeGet(LS.tokenAt)||0),exp};
+}
+async function generatePairCode(){
+  if(!isConnected()){setStatus("Conecta primero tu cuenta en este dispositivo.","warn");return;}
+  if(!crypto.subtle){setStatus("Este navegador no permite generar el código (falta HTTPS).","bad");return;}
+  const rnd=crypto.getRandomValues(new Uint8Array(12));
+  const code=[...rnd].map(x=>PAIR_ALPHABET[x%32]).join("");
+  $("btnGenPair").disabled=true;$("pairHint").textContent="Generando…";
+  try{
+    await pairUpload(code,pairPayload(Date.now()+10*60*1000));
+    storeSet(LS.pair,code);
+    $("pairCode").textContent=pairFormat(code);
+    $("pairHint").textContent="Escríbelo en el ordenador en los próximos 10 minutos. Solo sirve una vez; después, móvil y ordenador quedan conectados y sincronizados.";
+  }catch(e){$("pairHint").textContent=e.message;}
+  finally{$("btnGenPair").disabled=false;}
+}
+async function connectWithPairCode(){
+  const code=pairNormalize($("pairInput").value);
+  if(code.length!==12){setStatus("El código del móvil tiene 12 caracteres (XXXX-XXXX-XXXX).","warn");return;}
+  $("btnPair").disabled=true;setStatus("Conectando con el código del móvil…");
+  try{
+    const data=await pairDownload(code);
+    if(!data||!data.token)throw new Error("Ese código ya se usó o caducó. Genera uno nuevo en el móvil.");
+    if(data.exp&&Date.now()>data.exp)throw new Error("Ese código caducó (vale 10 minutos). Genera uno nuevo en el móvil.");
+    storeSet(LS.token,data.token);
+    if(data.refresh)storeSet(LS.refresh,data.refresh);
+    if(data.league)storeSet(LS.league,data.league);
+    storeSet(LS.tokenAt,String(data.at||Date.now()));
+    storeSet(LS.pair,code);
+    $("pairInput").value="";
+    demo=false;$("demoBanner").classList.add("hidden");resetDataView();
+    updateConnectedUI();
+    setStatus("Conectado con el código del móvil. La sesión queda guardada en este ordenador.","ok");
+    // Sincronización cifrada para que renovar aquí no cierre el móvil (y al revés).
+    pairUpload(code,pairPayload(Date.now()+365*24*3600*1000)).catch(()=>{});
+    await loadAll();
+  }catch(e){setStatus(e.message,"bad");}
+  finally{$("btnPair").disabled=false;}
+}
+// Antes de renovar, si el otro dispositivo renovó después, adopta su sesión.
+async function pairSyncPull(){
+  const code=storeGet(LS.pair);
+  if(!code||!crypto.subtle)return;
+  try{
+    const data=await pairDownload(code);
+    if(data&&data.token&&Number(data.at||0)>Number(storeGet(LS.tokenAt)||0)){
+      storeSet(LS.token,data.token);
+      if(data.refresh)storeSet(LS.refresh,data.refresh);
+      storeSet(LS.tokenAt,String(data.at));
+    }
+  }catch(e){}
+}
+function pairSyncPush(){
+  const code=storeGet(LS.pair);
+  if(!code||!crypto.subtle)return;
+  pairUpload(code,pairPayload(Date.now()+365*24*3600*1000)).catch(()=>{});
+}
 async function startLogin(){
   if(!window.isSecureContext||!crypto.subtle){
     setStatus("El inicio de sesión con PKCE necesita HTTPS (o localhost). Abre esta página desde su dirección https.","bad");
@@ -543,7 +693,7 @@ async function exchange(rawOverride){
     $("codeInput").value="";
     storeRemove(LS.verifier);storeRemove(LS.state);storeRemove(LS.nonce);
     demo=false;$("demoBanner").classList.add("hidden");resetDataView();
-    $("sessionPill").textContent="Sesión conectada";
+    updateConnectedUI();
     setStatus("Sesión conectada. Cargando tu liga…","ok");
     await loadAll();
   }catch(e){setStatus(e.message+" Si es un error de red/CORS, configura tu proxy propio (apartado plegado de arriba).","bad");}
@@ -551,10 +701,12 @@ async function exchange(rawOverride){
 }
 function logout(){
   loadSeq++;rivalSeq++;busyTokens.clear();applyBusy();
-  [LS.token,LS.refresh,LS.verifier,LS.state,LS.nonce,LS.league].forEach(k=>storeRemove(k));
+  const pairCode=storeGet(LS.pair);
+  [LS.token,LS.refresh,LS.verifier,LS.state,LS.nonce,LS.league,LS.pair,LS.tokenAt].forEach(k=>storeRemove(k));
+  if(pairCode)pairBurn(pairCode);
   demo=false;$("demoBanner").classList.add("hidden");resetDataView();
   clear($("leagueSelect"));
-  $("sessionPill").textContent="Sin sesión";setStatus("Sesión borrada de este navegador.","ok");
+  $("sessionPill").textContent="Sin sesión";updateConnectedUI();setStatus("Sesión borrada de este dispositivo.","ok");
 }
 function findMyTeamId(){
   const me=unwrap(state.me);
@@ -594,7 +746,7 @@ function offerList(data){
 }
 async function loadAll(){
   if(demo)return renderDemo();
-  if(!storeGet(LS.token)){setStatus("Conecta primero tu cuenta o prueba el modo demo.","warn");return;}
+  if(!storeGet(LS.token)&&!storeGet(LS.refresh)){setStatus("Conecta primero tu cuenta o prueba el modo demo.","warn");return;}
   const seq=++loadSeq;
   setBusy("load"+seq,true);
   try{
@@ -856,6 +1008,7 @@ function renderDemo(){
     activity:[{description:"Actividad ficticia de ejemplo",date:new Date().toISOString()}],players:[],teams:[{id:"r1",name:"Rival Inventado"},{id:"me",name:"Equipo Demo de Álvaro"}],rivalMoney:{r1:12300000},squadRows:[]};
   cachedPlayerIndex=null;rivalCache.clear();clear($("rivalBox"));
   renderLeagueSelect();render();
+  $("loginCard").classList.remove("hidden");$("pairCard").classList.add("hidden");
   $("sessionPill").textContent="Modo demo (sin sesión)";
   setStatus(storeGet(LS.token)
     ?"Modo demo activo: datos ficticios. Tu sesión real sigue guardada; pulsa «Actualizar datos» para volver a ella."
@@ -863,7 +1016,9 @@ function renderDemo(){
 }
 $("btnLogin").addEventListener("click",()=>startLogin().catch(e=>setStatus(e.message,"bad")));
 $("btnExchange").addEventListener("click",exchange);
-$("btnLogout").addEventListener("click",logout);
+$("btnLogout2").addEventListener("click",logout);
+$("btnGenPair").addEventListener("click",()=>generatePairCode());
+$("btnPair").addEventListener("click",()=>connectWithPairCode());
 $("btnDemo").addEventListener("click",renderDemo);
 $("btnReload").addEventListener("click",()=>{
   if(demo&&storeGet(LS.token)){
@@ -903,7 +1058,7 @@ $("btnSaveToken").addEventListener("click",()=>{
   if(!t){setStatus("Pega primero un token.","warn");return;}
   storeSet(LS.token,t);$("tokenInput").value="";
   demo=false;$("demoBanner").classList.add("hidden");resetDataView();
-  $("sessionPill").textContent="Sesión guardada en este navegador";
+  storeSet(LS.tokenAt,String(Date.now()));updateConnectedUI();
   loadAll();
 });
 $("btnExportText").addEventListener("click",()=>{
@@ -923,7 +1078,8 @@ $("btnExportJson").addEventListener("click",()=>{
   setTimeout(()=>URL.revokeObjectURL(a.href),4000);
 });
 $("proxyInput").value=storeGet(LS.proxy)||"";
-if(storeGet(LS.token)){$("sessionPill").textContent="Sesión guardada en este navegador";loadAll();}
+updateConnectedUI();
+if(storeGet(LS.token)||storeGet(LS.refresh)){loadAll();}
 if(IS_NATIVE){
   const handleDeepLink=url=>{
     if(url&&url.indexOf("authredirect://")===0){
