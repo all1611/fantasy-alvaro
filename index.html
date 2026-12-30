@@ -21,13 +21,16 @@
   --txt:#f2f6fb; --mut:#93a5bb; --dim:#63768e;
   --grn:#2ee59d; --grn2:#17b978; --red:#ff6f61; --amb:#ffb224; --blu:#3ea6ff;
   --nav-h:66px;
+  --bottom-safe:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  --nav-total:calc(var(--nav-h) + var(--bottom-safe));
+  --top-safe:max(env(safe-area-inset-top,0px),var(--top-padding,0px));
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{margin:0;background:#02050a;color:var(--txt);font-family:Barlow,system-ui,-apple-system,sans-serif;overflow:hidden}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:36px}
 img{display:block}
-.shell{position:relative;max-width:520px;height:100dvh;margin:0 auto;background:radial-gradient(120% 60% at 50% -10%,#12233a 0%,var(--bg) 55%);display:flex;flex-direction:column;box-shadow:0 0 60px rgba(0,0,0,.7)}
+.shell{padding-top:var(--top-safe);position:relative;max-width:520px;height:100vh;height:100svh;margin:0 auto;background:radial-gradient(120% 60% at 50% -10%,#12233a 0%,var(--bg) 55%);display:flex;flex-direction:column;box-shadow:0 0 60px rgba(0,0,0,.7)}
 /* ---------- top status ---------- */
 .topbar{flex:none;display:flex;align-items:center;gap:8px;padding:12px 16px 8px}
 .topbar .jornada{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;font-size:22px;letter-spacing:.04em;text-transform:uppercase}
@@ -41,7 +44,8 @@ img{display:block}
 /* ---------- horizontal pager ---------- */
 .pager{flex:1;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
 .pager::-webkit-scrollbar{display:none}
-.panel{flex:0 0 100%;width:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;overflow-x:hidden;padding:6px 16px calc(var(--nav-h) + 26px);scrollbar-width:none}
+.panel{flex:0 0 100%;width:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;overflow-x:hidden;padding:6px 16px 24px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.panel::after{content:"";display:block;height:calc(var(--nav-total) + 56px)}
 .panel::-webkit-scrollbar{display:none}
 h2.sec{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:19px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);margin:20px 2px 10px;display:flex;align-items:baseline;gap:8px}
 h2.sec:first-child{margin-top:6px}
@@ -117,20 +121,21 @@ h2.sec .hint{margin-left:auto;font-family:Barlow;font-size:12px;font-weight:600;
 .bars i{width:7px;height:16px;border-radius:3px;background:#26364c;transform:skewX(-12deg)}
 .bars i.on{background:var(--amb);box-shadow:0 0 8px rgba(255,178,36,.55)}
 /* ---------- bottom nav (always visible) ---------- */
-.bnav{position:absolute;left:0;right:0;bottom:0;height:calc(var(--nav-h) + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));background:rgba(7,12,19,.92);backdrop-filter:blur(14px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);z-index:30}
-.bnav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--dim);font-size:11.5px;font-weight:700;min-height:52px}
+.bnav{position:absolute;left:0;right:0;bottom:0;height:var(--nav-total);padding-bottom:var(--bottom-safe);background:rgba(7,12,19,.92);backdrop-filter:blur(14px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,1fr);z-index:30}
+.bnav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--dim);font-size:10.5px;font-weight:700;min-height:52px;padding:0 1px}
 .bnav button svg{width:24px;height:24px}
 .bnav button.on{color:var(--txt)}
 .bnav button.on svg{color:var(--grn)}
 .bnav button .nb{position:relative}
 .bnav .bdg{position:absolute;top:-5px;right:-12px;background:var(--red);color:#fff;font-size:10px;font-weight:800;min-width:17px;height:17px;border-radius:99px;display:grid;place-items:center;padding:0 4px}
 /* ---------- player profile overlay ---------- */
-.profile{position:fixed;top:0;bottom:0;left:50%;transform:translate(-50%,102%);width:min(520px,100%);background:var(--bg2);z-index:50;transition:transform .34s cubic-bezier(.32,.72,.24,1);display:flex;flex-direction:column;box-shadow:0 0 70px rgba(0,0,0,.8)}
+.profile{padding-top:var(--top-safe);position:fixed;top:0;bottom:0;left:50%;transform:translate(-50%,102%);width:min(520px,100%);background:var(--bg2);z-index:50;transition:transform .34s cubic-bezier(.32,.72,.24,1);display:flex;flex-direction:column;box-shadow:0 0 70px rgba(0,0,0,.8)}
 .profile.open{transform:translate(-50%,0)}
 .pf-head{flex:none;display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);background:rgba(10,17,27,.95)}
 .backbtn{display:flex;align-items:center;gap:6px;border:1.5px solid #33507a;color:#cfe4ff;font-weight:700;border-radius:999px;padding:8px 16px;min-height:40px;background:#0e1a2b}
 .pf-head .ttl{font-size:12.5px;font-weight:800;letter-spacing:.16em;color:var(--mut)}
-.pf-scroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:18px 16px 110px;scrollbar-width:none}
+.pf-scroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:18px 16px 24px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.pf-scroll::after{content:"";display:block;height:calc(120px + var(--bottom-safe))}
 .pf-scroll::-webkit-scrollbar{display:none}
 .pf-top{display:flex;gap:16px;align-items:flex-start}
 .pf-card{flex:none;width:168px}
@@ -212,10 +217,10 @@ h2.sec .hint{margin-left:auto;font-family:Barlow;font-size:12px;font-weight:600;
 .verdict h3{margin:0 0 8px;font-size:19px}
 .verdict li{margin:7px 0;color:#c9d8e8;font-weight:600;line-height:1.45}
 .verdict ul{margin:0;padding-left:19px}
-.pf-foot{position:absolute;left:0;right:0;bottom:0;padding:12px 16px calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:linear-gradient(transparent,var(--bg2) 32%)}
+.pf-foot{position:absolute;left:0;right:0;bottom:0;padding:12px 16px calc(12px + var(--bottom-safe));background:linear-gradient(transparent,var(--bg2) 32%)}
 .askbtn{width:100%;background:#14202f;border:1.5px solid #33507a;border-radius:999px;padding:16px;font-weight:800;font-size:17px;min-height:56px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 .askbtn:active{background:#1a2c42}
-.toast{position:fixed;left:50%;bottom:calc(var(--nav-h) + 22px);transform:translate(-50%,16px);background:#16283d;border:1px solid #33507a;color:var(--txt);font-weight:700;font-size:14.5px;padding:11px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:all .25s;z-index:80;max-width:92vw;text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(var(--nav-total) + 22px);transform:translate(-50%,16px);background:#16283d;border:1px solid #33507a;color:var(--txt);font-weight:700;font-size:14.5px;padding:11px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:all .25s;z-index:80;max-width:92vw;text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .swipehint{text-align:center;color:var(--dim);font-size:12.5px;font-weight:700;margin-top:18px}
 @media (prefers-reduced-motion:reduce){.profile,.toast,.dots i{transition:none}.pager{scroll-behavior:auto}}
@@ -247,11 +252,28 @@ div.act{cursor:default}
 .emptybox button{margin-top:14px;background:var(--grn2);color:#04150c;font-weight:800;border-radius:999px;padding:12px 22px;min-height:48px}
 .fix{flex-wrap:wrap}
 .fix .tname{min-width:0;overflow-wrap:anywhere}
+.fix.actrow{align-items:flex-start}
+.fix .aic{flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:#14202f;font-size:17px}
+.fix .atx{flex:1;min-width:0}
+.fix .atx .t1{display:block;font-weight:800;line-height:1.3;overflow-wrap:anywhere}
+.fix .atx .t2{display:block;color:var(--mut);font-size:12.5px;font-weight:600;margin-top:2px;line-height:1.35}
 .kv b{overflow-wrap:anywhere}
 .sum .v.long{font-size:20px;padding-top:3px}
+/* saldo en grande: lo primero que se ve en Inicio */
+.balancehero{background:linear-gradient(150deg,#0d2b1c,#0a1712 72%);border:1px solid #1d4d36;border-radius:22px;padding:16px 18px 14px;margin:2px 0 10px}
+.balancehero.neg{background:linear-gradient(150deg,#2b120d,#170d0a 72%);border-color:#5a2a22}
+.balancehero .bk{font-size:12px;font-weight:800;letter-spacing:.16em;color:var(--grn);text-transform:uppercase}
+.balancehero.neg .bk{color:var(--red)}
+.balancehero .bv{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:clamp(44px,13vw,60px);font-weight:700;line-height:1.02;white-space:nowrap}
+.balancehero .bs{color:var(--mut);font-size:13.5px;font-weight:700;margin-top:2px}
+.balancehero .bs b{color:var(--txt)}
+.money{font-size:15.5px;padding:6px 13px;border-color:#1d4d36}
+.money #topMoneyVal{color:var(--grn)}
+.money.neg #topMoneyVal{color:var(--red)}
 /* panel ajustes / login (mismo overlay que el perfil) */
 .settings{z-index:60}
-.set-scroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:16px 16px 60px;scrollbar-width:none}
+.set-scroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:16px 16px 24px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.set-scroll::after{content:"";display:block;height:calc(var(--nav-total) + 72px)}
 .set-scroll::-webkit-scrollbar{display:none}
 .set-scroll .card{background:var(--card2);border:1px solid var(--line);border-radius:20px;padding:16px;margin:0 0 14px}
 .set-scroll .card h2{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:22px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin:0 0 10px}
@@ -300,10 +322,25 @@ div.act{cursor:default}
 .legacy-hidden{display:none!important}
 @media (min-width:900px){
   body{background:radial-gradient(60% 50% at 50% 0%,#0d1a2c 0%,#02050a 70%)}
-  .shell{border-left:1px solid var(--line);border-right:1px solid var(--line)}
-  .panel{padding-left:20px;padding-right:20px}
-  .topbar{padding-left:20px;padding-right:20px}
+  .shell{max-width:min(1440px,100%);border-left:1px solid var(--line);border-right:1px solid var(--line)}
+  .panel{padding-left:36px;padding-right:36px}
+  .panel>*{max-width:1240px;margin-left:auto;margin-right:auto}
+  .topbar{padding-left:36px;padding-right:36px;max-width:1312px;margin:0 auto;width:100%}
+  .cardgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+  .rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rows>*{border-bottom:1px solid #16222f}
+  .sumgrid{gap:12px}
+  .balancehero{padding:20px 24px 16px}
+  .bnav{left:50%;right:auto;transform:translateX(-50%);width:min(760px,92%);border:1px solid var(--line);border-bottom:0;border-radius:22px 22px 0 0}
+  .profile{width:min(980px,100%)}
+  .pf-scroll{padding-left:36px;padding-right:36px}
+  .pf-scroll>*{max-width:880px;margin-left:auto;margin-right:auto}
+  .set-scroll{padding-left:36px;padding-right:36px}
+  .set-scroll>*{max-width:880px;margin-left:auto;margin-right:auto}
+  .hoy{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:0 22px}
+  .hoy .tag{grid-column:1/-1}
 }
+@media (min-width:1600px){.shell{max-width:1560px}}
 @media (prefers-reduced-motion:reduce){.settings{transition:none}}
 .topbar>div:first-child{min-width:0}
 .topbar .jornada{white-space:nowrap}
@@ -318,6 +355,62 @@ div.act{cursor:default}
 }
 .pname{display:block;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:380px){.topbar .jornada{font-size:19px}.topbar .cierre{font-size:12px}}
+/* safe-area superior: hora/cámara no tapan topbar, perfil ni ajustes */
+@media (max-width:600px){:root{--top-safe:max(env(safe-area-inset-top,0px),var(--top-padding,0px),30px);--bottom-safe:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px),14px)}}
+.toast{margin-top:var(--top-safe)}
+
+/* ===== apartado Plan (script + IA Luna) ===== */
+.planhero{background:linear-gradient(150deg,#123524,#0c1a2b 70%);border:1px solid #1f5c40;border-radius:20px;padding:16px;margin:6px 0 4px}
+.planhero.warn{background:linear-gradient(150deg,#3a2a10,#141a26 70%);border-color:#6b4d14}
+.planhero.bad{background:linear-gradient(150deg,#3d1712,#141a26 70%);border-color:#7a2d22}
+.planhero .pk{font-size:11px;font-weight:800;letter-spacing:.14em;color:var(--grn);text-transform:uppercase}
+.planhero.warn .pk{color:var(--amb)} .planhero.bad .pk{color:var(--red)}
+.planhero .pt{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:clamp(28px,8vw,38px);font-weight:700;line-height:1.02;margin:4px 0 6px;text-transform:uppercase}
+.planhero .ps{color:#c7d5e6;font-size:14.5px;line-height:1.45}
+.pillrow{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}
+.pill{font-size:12px;font-weight:700;border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:999px;padding:4px 10px;color:var(--mut)}
+.pill b{color:var(--txt)} .pill.up b{color:var(--grn)} .pill.dn b{color:var(--red)} .pill.am b{color:var(--amb)}
+.planbtn{display:block;width:100%;margin:14px 0 4px;background:linear-gradient(135deg,#7c5cff,#3ea6ff);color:#fff;font-weight:800;font-size:16px;border-radius:16px;padding:15px 16px;text-align:center}
+.planbtn small{display:block;font-weight:600;font-size:12.5px;opacity:.85;margin-top:2px}
+.act .kind{flex:none;font-size:10px;font-weight:800;letter-spacing:.08em;border-radius:6px;padding:3px 6px;background:#1d2a3c;color:var(--blu);text-transform:uppercase}
+.act .kind.buy{color:var(--grn)} .act .kind.sell{color:var(--red)} .act .kind.clause{color:var(--amb)} .act .kind.shield{color:#c4a6ff}
+.xigrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media(min-width:760px){.xigrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.xicol{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px;min-width:0}
+.xicol .xk{font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--dim);text-transform:uppercase;margin-bottom:6px}
+.xicol .xp-row{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:600;padding:3px 0;min-width:0}
+.xicol .xp-row span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xicol .xp-row b{color:var(--amb);flex:none}
+/* ===== sección Luna (chatbot IA + experto local) ===== */
+.lunacard{background:linear-gradient(150deg,#141033,#0a111b 72%);border:1px solid #352a6b;border-radius:20px;padding:14px 16px;margin:2px 0 12px}
+.lunacard .lt{font-weight:800;font-size:16px}
+.lunacard .ls{color:var(--mut);font-weight:600;font-size:13.5px;line-height:1.45;margin-top:4px}
+.lunacard .lcode{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:800;letter-spacing:.1em;font-size:15px;margin-top:10px;color:#cdbffa;overflow-wrap:anywhere}
+.lunacard button{margin-top:10px;background:#2a1e5c;border:1.5px solid #4b3a96;color:#e6deff;font-weight:800;border-radius:999px;padding:10px 16px;min-height:44px}
+.chatlog{display:flex;flex-direction:column;gap:10px;margin:4px 0 12px}
+.bubble{max-width:92%;border-radius:18px;padding:11px 14px;font-weight:600;line-height:1.5;font-size:15px;overflow-wrap:anywhere}
+.bubble .who{display:block;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;margin-bottom:5px;opacity:.85}
+.bubble p{margin:5px 0}
+.bubble.me{align-self:flex-end;background:#123524;border:1px solid #1d4d36;border-bottom-right-radius:6px}
+.bubble.luna{align-self:flex-start;background:#171038;border:1px solid #352a6b;border-bottom-left-radius:6px}
+.bubble.local{align-self:flex-start;background:var(--card2);border:1px solid var(--line);border-bottom-left-radius:6px;color:#c9d8e8}
+.chatstatus{color:var(--mut);font-weight:700;font-size:13px;margin:0 2px 10px;min-height:18px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.chips button{background:#14202f;border:1.5px solid #33507a;color:var(--txt);font-weight:700;border-radius:999px;padding:9px 14px;min-height:42px}
+.composer{position:sticky;bottom:calc(var(--nav-total) + 10px);display:flex;gap:9px;background:rgba(7,12,19,.94);border:1px solid var(--line);border-radius:999px;padding:6px;z-index:20;box-shadow:0 12px 32px rgba(0,0,0,.5)}
+.composer input{flex:1;min-width:0;background:transparent;border:0;color:var(--txt);font:inherit;font-weight:600;padding:8px 12px;min-height:44px}
+.composer input:focus{outline:none}
+.composer button{flex:none;background:var(--grn2);color:#04150c;font-weight:800;border-radius:999px;padding:10px 18px;min-height:44px}
+@media (min-width:900px){.bubble{max-width:78%}}
+/* escudos de equipo donde faltaban */
+.crest{width:22px;height:22px;object-fit:contain;vertical-align:-6px;margin-right:6px;flex:none}
+.crest.big{width:30px;height:30px;vertical-align:-9px}
+.crest-fallback{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:7px;background:linear-gradient(150deg,#27405e,#16263c);color:#dce9f7;font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:10px;vertical-align:-6px;margin-right:6px;flex:none}
+.fix .tname{display:inline-flex;align-items:center;min-width:0}
+.psub .crest{width:17px;height:17px;vertical-align:-4px;margin-right:4px}
+.psub .crest-fallback{width:17px;height:17px;font-size:8px;vertical-align:-4px;margin-right:4px}
+.lrow .crest-fallback{width:34px;height:34px;border-radius:11px;font-size:13px;margin-right:0}
+.pf-sub .crest{width:20px;height:20px;vertical-align:-5px}
 
 </style>
 </head>
@@ -337,12 +430,14 @@ div.act{cursor:default}
       <span id="topMoneyVal">—</span>
     </div>
   </div>
-  <div class="dots" id="dots"><i class="on"></i><i></i><i></i><i></i></div>
+  <div class="dots" id="dots"><i class="on"></i><i></i><i></i><i></i><i></i></div>
   <main class="pager" id="pager">
     <section class="panel" id="panel-inicio" data-panel="inicio" aria-label="Inicio"></section>
+    <section class="panel" id="panel-plan" data-panel="plan" aria-label="Plan del día"></section>
     <section class="panel" id="panel-plantilla" data-panel="plantilla" aria-label="Plantilla"></section>
     <section class="panel" id="panel-mercado" data-panel="mercado" aria-label="Mercado"></section>
     <section class="panel" id="panel-liga" data-panel="liga" aria-label="Liga"></section>
+    <section class="panel" id="panel-luna" data-panel="luna" aria-label="Pregunta a Luna"></section>
   </main>
   <nav class="bnav" id="bnav" aria-label="Secciones"></nav>
 </div>
@@ -391,8 +486,8 @@ div.act{cursor:default}
 <button id="btnPair" type="button">Conectar con el código del móvil</button>
 </details>
 <details>
-<summary>Proxy propio (recomendado si falla por CORS)</summary>
-<p class="sub">GitHub Pages puede bloquear las llamadas directas a LaLiga por CORS. La solución segura es <em>tu propio</em> proxy gratuito de Cloudflare Worker (código abajo). <strong>No uses proxies públicos de terceros</strong>: tu token pasaría por manos desconocidas.</p>
+<summary>Proxy propio (opcional, ya no hace falta)</summary>
+<p class="sub">No necesitas configurar nada: si el navegador bloquea la API por CORS, la web lee la copia cifrada que sincroniza tu app. Esto queda solo como opción avanzada. <strong>No uses proxies públicos de terceros</strong>: tu token pasaría por manos desconocidas.</p>
 <label for="proxyInput">URL de tu proxy (opcional, se guarda solo en este navegador)</label>
 <input id="proxyInput" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://tu-proxy.tu-cuenta.workers.dev">
 <div class="row"><button id="btnSaveProxy" type="button" class="sec">Guardar proxy</button><button id="btnClearProxy" type="button" class="sec">Quitar proxy</button></div>
@@ -410,9 +505,9 @@ div.act{cursor:default}
 </details>
 </section>
 <section class="card hidden" id="pairCard">
-<h2>Conectar el ordenador</h2>
-<p class="sub">Genera un código y escríbelo en la web de Fantasy Álvaro en el ordenador («Conectar con el código del móvil»). Vale 10 minutos y solo sirve una vez. La sesión de aquí no se cierra.</p>
-<button id="btnGenPair" type="button">Generar código para el ordenador</button>
+<h2>Sincronización app ↔ web</h2>
+<p class="sub">Solo la usas tú, con tu única cuenta: la sesión se guarda en cada dispositivo y se sincroniza sola cifrada. La primera vez en el ordenador, abre el enlace de sincronización (sin teclear códigos) y ya queda conectado para siempre.</p>
+<div class="row"><button id="btnCopyPairLink" type="button">Copiar enlace de sincronización</button><button id="btnGenPair" type="button" class="sec">Ver código manual</button></div>
 <p id="pairCode" style="font-size:1.6rem;font-weight:800;letter-spacing:.12em;margin:.5em 0"></p>
 <p class="sub" id="pairHint"></p>
 <div class="row"><button id="btnLogout2" type="button" class="danger">Borrar sesión de este dispositivo</button></div>
@@ -582,10 +677,18 @@ function fmtMoney(v){const n=Number(v);if(v==null||v===""||!isFinite(n))return "
 function shortPos(pos){return {Portero:"POR",Defensa:"DEF",Centrocampista:"MED",Delantero:"DEL"}[pos]||pos||"—";}
 function shortTeam(t){if(!t)return t;const map={"Real Madrid":"R. Madrid","FC Barcelona":"Barça","Atlético de Madrid":"Atlético","Athletic Club":"Athletic","Real Sociedad":"R. Sociedad","Real Betis":"Betis","RC Celta":"Celta","RCD Espanyol":"Espanyol","RCD Mallorca":"Mallorca","Real Valladolid":"Valladolid","RC Deportivo":"Deportivo"};if(map[t])return map[t];return t.replace(/\b(FC|CF|UD|CD|RC|RCD|SD|CA|AD)\b/g,"").replace(/\s+/g," ").trim();}
 function fmtDate(v){const d=parseDate(v);if(!d)return v==null||v===""?"—":String(v);return d.toLocaleString("es-ES",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});}
-function moneyOf(v){
+function moneyOf(v,depth){
+  depth=depth||0;
   if(typeof v==="number"&&isFinite(v))return v;
-  if(typeof v==="string"&&v.trim()!==""&&isFinite(Number(v)))return Number(v);
-  if(isObj(v)){const n=pick(v,["money","balance"]);return n!=null&&isFinite(Number(n))?Number(n):null;}
+  if(typeof v==="string"&&v.trim()!==""){const n=Number(v.replace(/[^0-9,.-]/g,"").replace(/\.(?=\d{3}(\D|$))/g,"").replace(",","."));return isFinite(n)?n:null;}
+  if(!isObj(v)||depth>3)return null;
+  // La API devuelve presupuesto/saldo/dinero disponible con nombres no
+  // documentados y a veces anidados: buscar en orden de fiabilidad.
+  const keys=["teamMoney","availableMoney","moneyAvailable","availableBalance","cash","balance","money","available","funds","budget","presupuesto","saldo","dinero"];
+  for(const k of keys){if(v[k]!=null){const n=moneyOf(v[k],depth+1);if(n!=null)return n;}}
+  for(const k of ["data","team","finance","finances","account","wallet"]){
+    if(isObj(v[k])){const n=moneyOf(v[k],depth+1);if(n!=null)return n;}
+  }
   return null;
 }
 function pick(obj,keys){
@@ -635,7 +738,8 @@ function positionName(raw){
     "GK":"Portero","POR":"Portero","PORT":"Portero","GOALKEEPER":"Portero",
     "DF":"Defensa","DEF":"Defensa","DEFENDER":"Defensa",
     "MF":"Centrocampista","MED":"Centrocampista","CEN":"Centrocampista","MIDFIELDER":"Centrocampista",
-    "FW":"Delantero","DEL":"Delantero","FORWARD":"Delantero","STRIKER":"Delantero"};
+    "FW":"Delantero","DEL":"Delantero","FORWARD":"Delantero","STRIKER":"Delantero",
+    "5":"Entrenador","COACH":"Entrenador","ENT":"Entrenador","ENTRENADOR":"Entrenador","MANAGER":"Entrenador"};
   return map[String(raw).toUpperCase()]||String(raw);
 }
 /* Imagenes de la API (esquema no documentado): escaneo defensivo de campos
@@ -780,6 +884,7 @@ function playerOf(entry){
     id:mid!=null?String(mid):null,
     name:pick(pm,["nickname","name","shortName","fullName"])??pick(entry,["nickname","name","playerName","shortName"]),
     position:positionName(posRaw),
+    isCoach:positionName(posRaw)==="Entrenador",
     team:nameOf(pm.team)??pick(pm,["teamName","club"])??nameOf(entry.team)??pick(entry,["teamName","club"]),
     value:pick(pm,["marketValue","value","price"])??pick(entry,["marketValue","value","salePrice","price"]),
     points:pick(pm,["points","totalPoints","score"])??pick(entry,["points","totalPoints","score"]),
@@ -999,20 +1104,20 @@ function pairNormalize(c){return String(c||"").toUpperCase().replace(/[^A-Z0-9]/
 function pairFormat(c){return c.replace(/(.{4})(?=.)/g,"$1-");}
 function b64(buf){return btoa(String.fromCharCode(...new Uint8Array(buf)));}
 function unb64(t){const bin=atob(t);const a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return a;}
-async function pairObjectName(code){
-  const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("fantasy-pair:"+code));
-  return "fantasy-pair/"+[...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,"0")).join("").slice(0,40)+".json";
+async function pairObjectName(code,kind){
+  const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("fantasy-"+(kind||"pair")+":"+code));
+  return "fantasy-"+(kind||"pair")+"/"+[...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,"0")).join("").slice(0,40)+".json";
 }
 async function pairKey(code,salt){
   const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(code),"PBKDF2",false,["deriveKey"]);
   return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:150000,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
 }
-async function pairUpload(code,payload){
+async function pairUpload(code,payload,kind){
   const salt=crypto.getRandomValues(new Uint8Array(16));
   const iv=crypto.getRandomValues(new Uint8Array(12));
   const key=await pairKey(code,salt);
   const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(JSON.stringify(payload)));
-  const name=await pairObjectName(code);
+  const name=await pairObjectName(code,kind);
   const res=await fetchWithTimeout(SB_URL+"/storage/v1/object/product-images/"+name,{
     method:"POST",
     headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json","x-upsert":"true"},
@@ -1020,8 +1125,8 @@ async function pairUpload(code,payload){
   if(!res.ok){let det="";try{det=(await res.text()).slice(0,140);}catch(e){}
     throw new Error("No se pudo subir el código ("+(res.status||"sin respuesta")+"). "+(det||"Inténtalo otra vez en unos segundos."));}
 }
-async function pairDownload(code){
-  const name=await pairObjectName(code);
+async function pairDownload(code,kind){
+  const name=await pairObjectName(code,kind);
   const res=await fetchWithTimeout(SB_URL+"/storage/v1/object/public/product-images/"+name+"?t="+Date.now());
   if(!res.ok)throw new Error("Ese código no existe o ya caducó. Genera uno nuevo en el móvil.");
   const j=await res.json().catch(()=>null);
@@ -1048,20 +1153,23 @@ function pairPayload(exp){
 async function generatePairCode(){
   if(!isConnected()){setStatus("Conecta primero tu cuenta en este dispositivo.","warn");return;}
   if(!crypto.subtle){setStatus("Este navegador no permite generar el código (falta HTTPS).","bad");return;}
-  const rnd=crypto.getRandomValues(new Uint8Array(12));
-  const code=[...rnd].map(x=>PAIR_ALPHABET[x%32]).join("");
+  let code=storeGet(LS.pair);
+  if(!code||code.length<12){
+    const rnd=crypto.getRandomValues(new Uint8Array(16));
+    code=[...rnd].map(x=>PAIR_ALPHABET[x%32]).join("");
+  }
   $("btnGenPair").disabled=true;$("pairHint").textContent="Generando…";
   try{
-    await pairUpload(code,pairPayload(Date.now()+10*60*1000));
+    await pairUpload(code,pairPayload(Date.now()+365*24*3600*1000));
     storeSet(LS.pair,code);
     $("pairCode").textContent=pairFormat(code);
-    $("pairHint").textContent="Escríbelo en el ordenador en los próximos 10 minutos. Solo sirve una vez; después, móvil y ordenador quedan conectados y sincronizados.";
+    $("pairHint").textContent="O abre el enlace de sincronización en el ordenador, sin teclear nada. Después, móvil y ordenador quedan conectados y sincronizados solos.";
   }catch(e){$("pairHint").textContent=e.message;}
   finally{$("btnGenPair").disabled=false;}
 }
 async function connectWithPairCode(){
   const code=pairNormalize($("pairInput").value);
-  if(code.length!==12){setStatus("El código del móvil tiene 12 caracteres (XXXX-XXXX-XXXX).","warn");return;}
+  if(code.length<12){setStatus("Ese código es demasiado corto. Copia el enlace de sincronización del móvil.","warn");return;}
   $("btnPair").disabled=true;setStatus("Conectando con el código del móvil…");
   try{
     const data=await pairDownload(code);
@@ -1096,9 +1204,79 @@ async function pairSyncPull(){
   }catch(e){}
 }
 function pairSyncPush(){
-  const code=storeGet(LS.pair);
-  if(!code||!crypto.subtle)return;
+  if(!crypto.subtle||!isConnected())return;
+  let code=storeGet(LS.pair);
+  if(!code){
+    // Canal de sincronización propio, creado solo al conectar la cuenta:
+    // a partir de aquí app y web se sincronizan solas (refresh cifrado).
+    const rnd=crypto.getRandomValues(new Uint8Array(16));
+    code=[...rnd].map(x=>PAIR_ALPHABET[x%32]).join("");
+    storeSet(LS.pair,code);
+  }
   pairUpload(code,pairPayload(Date.now()+365*24*3600*1000)).catch(()=>{});
+  renderPairCard();
+}
+function pairLink(){
+  const code=storeGet(LS.pair);
+  if(!code)return null;
+  return "https://all1611.github.io/fantasy-alvaro/#pair="+code;
+}
+function renderPairCard(){
+  const code=storeGet(LS.pair);
+  const hint=$("pairHint"),codeEl=$("pairCode");
+  if(!hint||!codeEl)return;
+  if(code&&isConnected()){
+    codeEl.textContent="Sincronización automática activada ✓";
+    codeEl.style.fontSize="1.05rem";
+    hint.textContent="App y web comparten la misma sesión cifrada y se renuevan solas. Para conectar el ordenador la primera vez sin teclear códigos, copia el enlace de sincronización y ábrelo allí una vez; después ya no hace falta nada.";
+  }
+}
+
+/* Sin proxy manual en web: la API Fantasy bloquea CORS desde el navegador
+   (preflight con Allow-Origin: null, verificado), así que la app —que sí
+   puede llamar a la API— sube una copia cifrada de los datos ya cargados
+   (misma clave del canal de sincronización) y la web la lee si la llamada
+   directa falla por CORS. El token nunca pasa por ningún proxy. */
+function snapshotState(){
+  const trimPlayer=p=>{
+    if(!isObj(p))return p;
+    const pm=isObj(p.playerMaster)?p.playerMaster:p;
+    const keep={};
+    ["id","nickname","name","shortName","position","positionId","team","marketValue","value",
+     "points","averagePoints","matchesPlayed","starts","minutesPlayed","valueTrend","trend",
+     "images","image","photo","weekPoints","lastSeasonPoints","playerStatus","status"]
+      .forEach(k=>{if(pm[k]!=null)keep[k]=pm[k];});
+    return isObj(p.playerMaster)?Object.assign({},p,{playerMaster:keep}):keep;
+  };
+  return{at:Date.now(),leagueId:state.leagueId,leagues:state.leagues,me:state.me,
+    standing:state.standing,market:state.market,history:state.history,week:state.week,
+    calendar:state.calendar,activity:state.activity,teams:state.teams,
+    players:(state.players||[]).map(trimPlayer),myTeamId:state.myTeamId,
+    myTeam:state.myTeam,money:state.money,lineup:state.lineup,offers:state.offers,
+    rivalMoney:state.rivalMoney};
+}
+let snapshotTimer=null;
+function snapshotPush(){
+  const code=storeGet(LS.pair);
+  if(!code||!crypto.subtle||demo||!state.leagueId)return;
+  clearTimeout(snapshotTimer);
+  snapshotTimer=setTimeout(()=>{
+    pairUpload(code,snapshotState(),"snapshot").catch(()=>{});
+  },800);
+}
+async function snapshotPull(){
+  const code=storeGet(LS.pair);
+  if(!code||!crypto.subtle)return false;
+  try{
+    const snap=await pairDownload(code,"snapshot");
+    if(!snap||!snap.leagueId||!Array.isArray(snap.standing))return false;
+    state=Object.assign(blankState(),snap);
+    cachedPlayerIndex=null;rivalCache.clear();clear($("rivalBox"));
+    renderLeagueSelect();render();updateConnectedUI();
+    $("sessionPill").textContent="Sesión conectada";
+    setStatus("Datos sincronizados desde la app ("+fmtDate(snap.at)+"). La web no necesita proxy: abre la app para refrescarlos.","ok");
+    return true;
+  }catch(e){return false;}
 }
 async function startLogin(){
   if(!window.isSecureContext||!crypto.subtle){
@@ -1169,7 +1347,7 @@ async function exchange(rawOverride){
     updateConnectedUI();
     setStatus("Sesión conectada. Cargando tu liga…","ok");
     await loadAll();
-  }catch(e){setStatus(e.message+" Si es un error de red/CORS, configura tu proxy propio (apartado plegado de arriba).","bad");}
+  }catch(e){setStatus(e.message+" Abre la app del móvil una vez para sincronizar; la web lee esa copia cifrada sin proxy.","bad");}
   finally{exchanging=false;$("btnExchange").disabled=false;$("btnLogin").disabled=false;}
 }
 function logout(){
@@ -1219,6 +1397,7 @@ function offerList(data){
 }
 async function loadAll(){
   if(demo)return renderDemo();
+  if(!storeGet(LS.token)&&!storeGet(LS.refresh)&&storeGet(LS.pair))await pairSyncPull();
   if(!storeGet(LS.token)&&!storeGet(LS.refresh)){setStatus("Conecta primero tu cuenta o prueba el modo demo.","warn");return;}
   const seq=++loadSeq;
   setBusy("load"+seq,true);
@@ -1243,7 +1422,8 @@ async function loadAll(){
   }catch(e){
     if(seq!==loadSeq)return;
     if(/401|403|Sin sesión/.test(e.message))$("sessionPill").textContent="Sesión caducada o no válida";
-    setStatus(e.message+" Si es un error de red/CORS, configura tu proxy propio. Si la sesión caducó, borra sesión y vuelve a conectar.","bad");
+    if(!IS_NATIVE&&await snapshotPull())return;
+    setStatus(e.message+" Si es CORS en el ordenador, abre la app del móvil una vez: sincroniza tus datos cifrados y la web los lee sin proxy. Si la sesión caducó, borra sesión y vuelve a conectar.","bad");
   }finally{setBusy("load"+seq,false);}
 }
 function renderLeagueSelect(){
@@ -1254,6 +1434,88 @@ function renderLeagueSelect(){
   });
   sel.value=state.leagueId;
   $("leagueCard").classList.remove("hidden");$("dataGrid").classList.remove("hidden");
+}
+
+/* Calendario: primero la API Fantasy (jornada actual y siguientes);
+   si no trae próximos partidos, calendario público (ESPN, CORS abierto,
+   sin clave) cacheado 6 h. La API pública de laliga.com exige una clave
+   que rota y hoy devuelve 401, así que no se depende de ella. */
+function calendarList(data){
+  return asArray(data,["calendar","matches","data","elements"]).filter(isObj).map(m=>({
+    local:{name:nameOf(m.local||m.homeTeam)??pick(m,["localName","home"]),
+           image:imgUrlIn(isObj(m.local)?m.local:(isObj(m.homeTeam)?m.homeTeam:null),"crest")??pick(m,["localBadge","homeBadge","localLogo","homeLogo"])},
+    visitor:{name:nameOf(m.visitor||m.awayTeam)??pick(m,["visitorName","away"]),
+             image:imgUrlIn(isObj(m.visitor)?m.visitor:(isObj(m.awayTeam)?m.awayTeam:null),"crest")??pick(m,["visitorBadge","awayBadge","visitorLogo","awayLogo"])},
+    date:pick(m,["date","matchDate","startDate"]),
+    weekNumber:pick(m,["weekNumber","week","jornada"])
+  })).filter(m=>m.local.name&&m.visitor.name);
+}
+function mergeCalendar(lists){
+  const seen=new Set(),out=[];
+  lists.flat().forEach(m=>{
+    const d=parseDate(m.date);
+    const key=(m.local.name+"|"+m.visitor.name+"|"+(d?d.toISOString().slice(0,10):m.date)).toLowerCase();
+    if(seen.has(key))return;seen.add(key);out.push(m);
+  });
+  return out.sort((a,b)=>{
+    const da=parseDate(a.date),db=parseDate(b.date);
+    return (da?da.getTime():9e15)-(db?db.getTime():9e15);
+  });
+}
+async function publicCalendar(){
+  const CACHE="fantasy_alvaro_calendar_v2";
+  try{
+    const raw=localStorage.getItem(CACHE);
+    if(raw){const c=JSON.parse(raw);
+      if(c&&Date.now()-c.at<6*3600*1000&&Array.isArray(c.matches)&&c.matches.length)return c.matches;}
+  }catch(e){}
+  const base="https://site.api.espn.com/apis/site/v2/sports/soccer/esp.1/scoreboard";
+  const getJson=async url=>{
+    const res=await fetchWithTimeout(url,{method:"GET",headers:{"Accept":"application/json"}});
+    if(!res.ok)throw new Error("calendario público "+res.status);
+    return res.json();
+  };
+  const head=await getJson(base);
+  const days=((head.leagues&&head.leagues[0]&&head.leagues[0].calendar)||[])
+    .map(d=>parseDate(d)).filter(Boolean)
+    .filter(d=>d.getTime()>=Date.now()-2*86400000)
+    .sort((a,b)=>a-b).slice(0,8);
+  const perDay=await pool(days,2,async d=>{
+    const ymd=d.getUTCFullYear()+String(d.getUTCMonth()+1).padStart(2,"0")+String(d.getUTCDate()).padStart(2,"0");
+    try{return await getJson(base+"?dates="+ymd);}catch(e){return null;}
+  });
+  const matches=[];
+  perDay.forEach(day=>{
+    ((day&&day.events)||[]).forEach(ev=>{
+      const comp=ev.competitions&&ev.competitions[0];
+      const cs=(comp&&comp.competitors)||[];
+      const home=cs.find(c=>c.homeAway==="home"),away=cs.find(c=>c.homeAway==="away");
+      if(home&&away&&home.team&&away.team)matches.push({
+        local:{name:home.team.displayName,image:home.team.logo||null},
+        visitor:{name:away.team.displayName,image:away.team.logo||null},
+        date:ev.date,weekNumber:null});
+    });
+  });
+  const merged=mergeCalendar([matches]);
+  if(merged.length){try{localStorage.setItem(CACHE,JSON.stringify({at:Date.now(),matches:merged}));}catch(e){}}
+  return merged;
+}
+async function loadCalendar(weekNum){
+  const lists=[];
+  if(weekNum!=null&&isFinite(Number(weekNum))){
+    const weeks=[0,1,2,3].map(i=>Number(weekNum)+i).filter(w=>w>=1&&w<=38);
+    const got=await pool(weeks,2,async w=>{
+      try{return calendarList(await apiGet(CMP+"/calendar?weekNumber="+encodeURIComponent(w)));}
+      catch(e){return [];}
+    });
+    lists.push(...got);
+  }
+  let merged=mergeCalendar(lists);
+  const future=merged.filter(m=>{const d=parseDate(m.date);return !d||d.getTime()>=Date.now()-12*3600*1000;});
+  if(future.length<10){
+    try{merged=mergeCalendar([merged,await publicCalendar()]);}catch(e){}
+  }
+  return{matches:merged};
 }
 async function loadLeague(seq){
   if(seq==null)seq=++loadSeq;
@@ -1282,7 +1544,7 @@ async function loadLeague(seq){
     cachedPlayerIndex=null;
     state.teams=asArray(teams,["teams","data","elements","standing"]).filter(isObj);
     const weekNum=pick(state.week,["weekNumber","number","id"]);
-    state.calendar=weekNum!=null?await safe(CMP+"/calendar?weekNumber="+encodeURIComponent(weekNum)):null;
+    state.calendar=await loadCalendar(weekNum).catch(()=>null);
     if(seq!==loadSeq)return false;
     state.myTeamId=findMyTeamId();
     state.myTeam=null;state.money=null;state.lineup=null;state.offers=[];
@@ -1317,9 +1579,86 @@ async function loadLeague(seq){
     });
     if(seq!==loadSeq)return false;
     render();
+    snapshotPush();
     setStatus("Datos actualizados.","ok");
     return true;
   }finally{setBusy("league"+seq,false);}
+}
+
+/* Actividad de liga: la API no trae texto, trae códigos
+   {activityTypeId, user1Id, user2Id, playerMasterId, amount, createdAt}.
+   Tipos verificados en repos que replican la API (fantasybot):
+   31 compra en mercado · 33 venta al mercado · 1 traspaso/cláusula
+   entre mánagers (user1 compra a user2) · 6 premio de jornada. */
+function activityWho(id){
+  if(id==null||id==="")return null;
+  const key=String(id);
+  const rows=[];
+  (state.teams||[]).forEach(t=>rows.push({team:nameOf(t)??pick(t,["teamName"]),
+    manager:nameOf(t.manager)??pick(t,["managerName","userName"]),
+    ids:[pick(t,["managerId","userId","ownerId"]),isObj(t.manager)?pick(t.manager,["id","managerId"]):null,teamIdOf(t)]}));
+  (state.standing||[]).forEach(r=>rows.push({team:nameOf(r.team)??pick(r,["teamName","name"]),
+    manager:nameOf(r.manager)??pick(r,["managerName","userName"]),
+    ids:[pick(r,["managerId","userId","ownerId"]),isObj(r.manager)?pick(r.manager,["id","managerId"]):null,
+      isObj(r.team)?pick(r.team,["managerId","userId","ownerId"]):null,teamIdOf(r)]}));
+  if(state.myTeam)rows.push({team:nameOf(state.myTeam),manager:"Tú",
+    ids:[pick(state.myTeam,["managerId","userId"]),state.myTeamId]});
+  const hit=rows.find(r=>r.ids.some(v=>v!=null&&String(v)===key));
+  if(!hit)return null;
+  if(hit.manager&&hit.team&&hit.manager!==hit.team)return hit.manager+" ("+hit.team+")";
+  return hit.manager||hit.team||null;
+}
+function activityPlayer(a){
+  const nested=isObj(a.playerMaster)?a.playerMaster:(isObj(a.player)?a.player:null);
+  if(nested){const n=pick(nested,["nickname","name","shortName"]);
+    if(n)return{name:n,club:nameOf(nested.team)??pick(nested,["teamName","club"])};}
+  const pid=pick(a,["playerMasterId","playerId"]);
+  if(pid!=null){
+    if(!cachedPlayerIndex)cachedPlayerIndex=playerIndex();
+    const m=cachedPlayerIndex.get(String(pid));
+    if(m)return{name:pick(m,["nickname","name","shortName"]),
+      club:nameOf(m.team)??pick(m,["teamName","club"])};
+    const named=pick(a,["playerName","nickname"]);
+    if(named)return{name:named,club:pick(a,["teamName","club"])};
+    return{name:"jugador #"+pid,club:null};
+  }
+  const named=pick(a,["playerName","nickname"]);
+  return named?{name:named,club:pick(a,["teamName","club"])}:{name:null,club:null};
+}
+function activityInfo(a){
+  if(typeof a==="string")return{icon:"•",title:a,sub:"",date:null};
+  if(!isObj(a))return{icon:"•",title:"Movimiento de liga",sub:"",date:null};
+  const type=Number(pick(a,["activityTypeId","typeId"]));
+  const who=activityWho(pick(a,["user1Id","userId","managerId","teamId"]))||"Un mánager";
+  const other=activityWho(pick(a,["user2Id","sellerId","otherUserId"]));
+  const pl=activityPlayer(a);
+  const amount=pick(a,["amount","price","money","salePrice"]);
+  const price=amount!=null&&isFinite(Number(amount))?fmtMoney(amount):null;
+  const date=pick(a,["createdAt","date","timestamp","created_at"]);
+  const week=pick(a,["weekNumber","week","jornada"]);
+  const desc=pick(a,["description","text"]);
+  let icon="•",title=null;
+  if(type===31){icon="🛒";title=who+" fichó a "+(pl.name||"un jugador")+" del mercado"+(price?" por "+price:"");}
+  else if(type===33){icon="💸";title=who+" vendió a "+(pl.name||"un jugador")+" al mercado"+(price?" por "+price:"");}
+  else if(type===1){icon="🔓";title=who+" le fichó a "+(pl.name||"un jugador")+(other?" a "+other:"")+(price?" por "+price:"")+" (cláusula/traspaso)";}
+  else if(type===6){icon="🏆";title=who+" recibió "+(price||"un premio")+(week!=null?" de la jornada "+week:" de jornada");}
+  else if(desc&&String(desc).trim()&&!/^actividad$/i.test(String(desc).trim())){title=String(desc).trim();}
+  else{
+    icon="↔️";
+    title="Movimiento de "+who+(pl.name?" con "+pl.name:"")+(other?" y "+other:"")+(price?" por "+price:"");
+  }
+  const sub=[pl.club?("Club: "+pl.club):null,
+    type===31?"Puja ganada en el mercado":type===33?"Venta al mercado":
+    type===1?"Entre mánagers de tu liga":type===6?"Premio por puntos":null,
+    week!=null&&type!==6?("Jornada "+week):null].filter(Boolean).join(" · ");
+  return{icon:icon,title:title,sub:sub,date:date,playerName:pl.name};
+}
+function sortedActivity(){
+  return (state.activity||[]).slice().sort((x,y)=>{
+    const dx=parseDate(isObj(x)?pick(x,["createdAt","date","timestamp"]):null);
+    const dy=parseDate(isObj(y)?pick(y,["createdAt","date","timestamp"]):null);
+    return (dy?dy.getTime():0)-(dx?dx.getTime():0);
+  });
 }
 function render(){
   const weekNum=pick(state.week,["weekNumber","number"]);
@@ -1327,11 +1666,11 @@ function render(){
   const myRow=(state.myTeamId?state.standing.find(r=>teamIdOf(r)===String(state.myTeamId)):null)||{};
   const teamName=nameOf(state.myTeam)??nameOf(myRow.team)??pick(myRow,["teamName","name"]);
   $("kTeam").textContent=esc(teamName);
-  const moneyVal=moneyOf(state.money)??moneyOf(pick(state.myTeam,["money","balance"]));
+  const moneyVal=moneyOf(state.myTeam)??moneyOf(state.money);
   $("kMoney").textContent=fmtMoney(moneyVal);
   const squad=squadOf(state.myTeam);
   const lineupArr=asArray(state.lineup,["lineup","players","data","elements"]).filter(isObj);
-  const squadRows=(squad.length?squad:lineupArr).map(p=>playerOf(p));
+  const squadRows=(squad.length?squad:lineupArr).map(p=>playerOf(p)).filter(p=>!p.isCoach);
   state.squadRows=squadRows;
   const values=squadRows.map(p=>Number(p.value)).filter(n=>isFinite(n));
   $("kValue").textContent=values.length?fmtMoney(values.reduce((a,b)=>a+b,0)):"—";
@@ -1368,12 +1707,10 @@ function render(){
     esc(nameOf(m.local||m.homeTeam)??pick(m,["localName","home"]))+" — "+esc(nameOf(m.visitor||m.awayTeam)??pick(m,["visitorName","away"])),
     fmtDate(pick(m,["date","matchDate","startDate"]))
   ]})):[{cells:["Jornada actual: "+esc(weekNum),fmtDate(pick(state.week,["startDate","date"]))]}]);
-  table($("activityBox"),["Actividad","Fecha"],state.activity.slice(0,20).map(a=>{
-    if(typeof a==="string")return{cells:[a,"—"]};
-    return{cells:[
-      pick(a,["description","text","type","action"])??JSON.stringify(a).slice(0,120),
-      fmtDate(pick(a,["date","createdAt","timestamp"]))
-    ]};
+  table($("activityBox"),["Actividad","Fecha"],sortedActivity().slice(0,30).map(a=>{
+    const info=activityInfo(a);
+    return{cells:[info.icon+" "+info.title+(info.sub?" — "+info.sub:""),fmtDate(info.date)],
+      _click:info.playerName?()=>window.FantasyPlayerProfile&&window.FantasyPlayerProfile.openByName(info.playerName):null};
   }));
   renderPlan(squadRows,moneyVal);
 }
@@ -1423,7 +1760,7 @@ async function loadRival(teamId,name){
   }
 }
 function summaryObject(){
-  const myMoney=moneyOf(state.money)??moneyOf(pick(state.myTeam,["money","balance"]));
+  const myMoney=moneyOf(state.myTeam)??moneyOf(state.money);
   return{
     generado:new Date().toISOString(),demo,
     liga:state.leagueId,jornada:pick(state.week,["weekNumber","number"])??null,
@@ -1497,7 +1834,8 @@ function renderDemo(){
     dp("Carrilero Demo",2,"Club Demo",4600000,68,4.0,55000,13,1170,[2,4,6,1,5,3,6]),
     dp("Medio de Ejemplo",3,"Club Ejemplo",12500000,96,5.6,180000,16,1420,[8,5,9,4,7,6,8]),
     dp("Interior Ficticio",3,"Club Demo",14800000,112,6.6,64000,14,1260,[6,9,3,8,5,7,6]),
-    dp("Delantero Demo",4,"Club Ejemplo",18900000,112,6.8,250000,17,1505,[10,6,12,5,9,7,10]),
+    Object.assign(dp("Delantero Demo",4,"Club Ejemplo",18900000,112,6.8,250000,17,1505,[10,6,12,5,9,7,10]),
+      {buyoutClause:24000000,clauseOpenDate:new Date(Date.now()+6*3600*1000).toISOString()}),
     dp("Extremo Muestra",4,"Club Muestra",19400000,98,5.8,-88000,16,1400,[8,3,10,2,6,4,5])
   ];
   const marketFree=[
@@ -1518,8 +1856,8 @@ function renderDemo(){
       {position:4,team:{id:"r3",name:"Muestra United"},manager:{name:"Muestra"},points:1098,teamValue:104000000},
       {position:5,team:{id:"r4",name:"Club Ficticio FC"},manager:{name:"Ficticio"},points:1043,teamValue:99000000}],
     myTeamId:"me",
-    myTeam:{name:"Equipo Demo de Álvaro",players:squad},
-    money:{money:4200000},lineup:null,
+    myTeam:{name:"Equipo Demo de Álvaro",teamMoney:4200000,players:squad},
+    money:{teamMoney:4200000},lineup:null,
     market:marketFree.concat([
       Object.assign(dp("Defensa Inventado",2,"Club Demo",6800000,74,2.9,-120000,9,812,[0,null,2,2,1,5,12]),
         {salePrice:7000000,expirationDate:new Date(Date.now()+20*3600*1000).toISOString(),
@@ -1538,10 +1876,13 @@ function renderDemo(){
       {local:{name:"Club Demo"},visitor:{name:"Club Rival"},date:new Date(Date.now()+2.1*86400000).toISOString()},
       {local:{name:"Club Muestra"},visitor:{name:"Club Demo"},date:new Date(Date.now()+2.2*86400000).toISOString()},
       {local:{name:"Club Rival"},visitor:{name:"Club Ejemplo"},date:new Date(Date.now()+3*86400000).toISOString()}],
-    activity:[{description:"Actividad ficticia de ejemplo",date:new Date().toISOString()},
-              {description:"Otra actividad demo",date:new Date(Date.now()-3600000).toISOString()}],
-    players:[],teams:[{id:"r1",name:"Rival Inventado"},{id:"r2",name:"Equipo Ejemplo"},
-      {id:"me",name:"Equipo Demo de Álvaro"},{id:"r3",name:"Muestra United"},{id:"r4",name:"Club Ficticio FC"}],
+    activity:[
+      {activityTypeId:31,user1Id:"r1",playerMaster:{nickname:"Chollo Ficticio",team:{name:"Club Ejemplo"}},amount:6100000,createdAt:new Date(Date.now()-3600000).toISOString()},
+      {activityTypeId:1,user1Id:"r2",user2Id:"me",playerMaster:{nickname:"Defensa Inventado",team:{name:"Club Demo"}},amount:9800000,createdAt:new Date(Date.now()-5*3600000).toISOString()},
+      {activityTypeId:33,user1Id:"me",playerMaster:{nickname:"Suplente Demo",team:{name:"Club Demo"}},amount:720000,createdAt:new Date(Date.now()-26*3600000).toISOString()},
+      {activityTypeId:6,user1Id:"r1",amount:1800000,weekNumber:17,createdAt:new Date(Date.now()-50*3600000).toISOString()}],
+    players:[],teams:[{id:"r1",name:"Rival Inventado",manager:{id:"r1",name:"Mánager Ficticio"}},{id:"r2",name:"Equipo Ejemplo",manager:{id:"r2",name:"Ejemplo CF"}},
+      {id:"me",name:"Equipo Demo de Álvaro",manager:{id:"me",name:"Álvaro (demo)"}},{id:"r3",name:"Muestra United",manager:{id:"r3",name:"Muestra"}},{id:"r4",name:"Club Ficticio FC",manager:{id:"r4",name:"Ficticio"}}],
     rivalMoney:{r1:12300000,r2:8100000},squadRows:[]};
   cachedPlayerIndex=null;rivalCache.clear();clear($("rivalBox"));
   renderLeagueSelect();render();
@@ -1555,6 +1896,12 @@ $("btnLogin").addEventListener("click",()=>startLogin().catch(e=>setStatus(e.mes
 $("btnExchange").addEventListener("click",exchange);
 $("btnLogout2").addEventListener("click",logout);
 $("btnGenPair").addEventListener("click",()=>generatePairCode());
+$("btnCopyPairLink").addEventListener("click",()=>{
+  if(!storeGet(LS.pair))pairSyncPush();
+  const link=pairLink();
+  if(link)copyText(link,"Enlace de sincronización copiado. Ábrelo una vez en el ordenador y quedará conectado solo.");
+  else setStatus("Conecta primero tu cuenta en este dispositivo.","warn");
+});
 $("btnPair").addEventListener("click",()=>connectWithPairCode());
 $("btnDemo").addEventListener("click",renderDemo);
 $("btnReload").addEventListener("click",()=>{
@@ -1615,8 +1962,21 @@ $("btnExportJson").addEventListener("click",()=>{
   setTimeout(()=>URL.revokeObjectURL(a.href),4000);
 });
 $("proxyInput").value=storeGet(LS.proxy)||"";
-updateConnectedUI();
-if(storeGet(LS.token)||storeGet(LS.refresh)){loadAll();}
+updateConnectedUI();renderPairCard();
+(async()=>{
+  const m=location.hash.match(/pair=([A-Za-z0-9-]{12,})/);
+  if(m){
+    history.replaceState(null,"",location.pathname+location.search);
+    $("pairInput").value=m[1];
+    await connectWithPairCode();
+    return;
+  }
+  if(storeGet(LS.token)||storeGet(LS.refresh)){loadAll();return;}
+  if(storeGet(LS.pair)){
+    await pairSyncPull();
+    if(storeGet(LS.token)||storeGet(LS.refresh)){updateConnectedUI();loadAll();}
+  }
+})();
 if(IS_NATIVE){
   const handleDeepLink=url=>{
     if(url&&url.indexOf("authredirect://")===0){
@@ -1699,6 +2059,34 @@ if(IS_NATIVE){
     var v = pick(pm, keys);
     return v != null ? v : pick(entry, keys);
   }
+  function deepFind(entry, re, depth, seen) {
+    if (!entry || typeof entry !== "object" || depth > 3) return null;
+    seen = seen || [];
+    if (seen.indexOf(entry) >= 0) return null;
+    seen.push(entry);
+    var keys = Object.keys(entry);
+    for (var i = 0; i < keys.length; i++) {
+      if (/^(team|sellerTeam|bidderTeam|manager|user)$/i.test(keys[i])) continue;
+      if (re.test(keys[i]) && entry[keys[i]] != null && typeof entry[keys[i]] !== "object") return entry[keys[i]];
+    }
+    for (var j = 0; j < keys.length; j++) {
+      if (/^(team|sellerTeam|bidderTeam|manager|user)$/i.test(keys[j])) continue;
+      var v = deepFind(entry[keys[j]], re, depth + 1, seen);
+      if (v != null) return v;
+    }
+    return null;
+  }
+  function clauseOf(entry) {
+    var v = num(rawField(entry, ["buyoutClause", "releaseClause", "clause", "clausula"]));
+    if (v == null) v = num(deepFind(entry, /buyout|release_?clause|clausula/i, 0));
+    return v != null && v > 0 ? v : null;
+  }
+  function clauseDateOf(entry) {
+    var v = rawField(entry, ["buyoutClauseDate", "clauseOpenDate", "clauseDate", "releaseClauseDate",
+      "protectedUntil", "protectionEndDate", "buyoutClauseEndDate", "clauseExpirationDate"]);
+    if (v == null) v = deepFind(entry, /(clause|buyout|protect).*(date|until|end|open|expir)/i, 0);
+    return v != null ? v : null;
+  }
   function enrich(p, entry, flags) {
     p = p || {};
     var out = {
@@ -1721,7 +2109,12 @@ if(IS_NATIVE){
       injured: rawField(entry, ["injured", "isInjured"]) === true,
       trendPct: num(rawField(entry, ["valueTrendPercentage", "trendPercentage", "marketValueTrendPercentage", "trendPercent"])),
       prevValue: num(rawField(entry, ["previousValue", "previousMarketValue", "lastValue", "yesterdayValue"])),
-      clause: num(rawField(entry, ["buyoutClause", "releaseClause", "clause", "clausula"]))
+      clause: clauseOf(entry),
+      clauseOpenDate: clauseDateOf(entry),
+      clauseActive: rawField(entry, ["buyoutClauseActive", "clauseActive", "isClauseActive", "canBuyout", "buyoutAvailable"]),
+      signedDate: rawField(entry, ["signedAt", "purchaseDate", "boughtAt", "acquiredAt", "signingDate"]),
+      rival: !!(flags && flags.rival),
+      owner: flags && flags.owner ? flags.owner : null
     };
     if (out.trendPct == null && out.trend != null && out.value) out.trendPct = out.trend / out.value * 100;
     out.key = norm(out.name);
@@ -1734,23 +2127,45 @@ if(IS_NATIVE){
     var isFree = gFn("isFreeMarket", function () { return false; });
     var byKey = {}, order = [];
     function add(p) {
-      if (!p.name || !p.key) return;
+      if (!p.name || !p.key || p.isCoach || p.position === "Entrenador") return; // sin entrenadores (no premium)
       var prev = byKey[p.key];
       if (!prev) { byKey[p.key] = p; order.push(p); return; }
       // Fusiona: plantilla manda en "mine", mercado en precio/puja, y se
       // rellena cualquier campo que falte con el de la otra fuente.
       ["id", "position", "team", "image", "cardImage", "teamImage", "value", "points", "trend", "avg", "lastPoints", "minutes",
-       "matches", "starts", "status", "trendPct", "prevValue", "clause", "raw"].forEach(function (k) {
+       "matches", "starts", "status", "trendPct", "prevValue", "clause", "clauseOpenDate", "clauseActive", "signedDate", "owner", "raw"].forEach(function (k) {
         if (prev[k] == null && p[k] != null) prev[k] = p[k];
       });
       prev.mine = prev.mine || p.mine;
+      prev.rival = (prev.rival || p.rival) && !prev.mine;
       if (p.inMarket) { prev.inMarket = true; prev.freeMarket = p.freeMarket; prev.salePrice = p.salePrice; prev.bid = p.bid; prev.closes = p.closes; }
       prev.injured = prev.injured || p.injured;
     }
     (st.squadRows || []).forEach(function (r) { add(enrich(r, r.raw, { mine: true })); });
+    var sellerOf = gFn("sellerOf", function () { return null; });
+    var nameOf = gFn("nameOf", function () { return null; });
     (st.market || []).forEach(function (m) {
       var b = bidInfo(m) || {};
-      add(enrich(playerOf(m), m, { inMarket: true, freeMarket: !!isFree(m), salePrice: m.salePrice, bid: b.amount, closes: m.expirationDate }));
+      var seller = null;
+      try { seller = nameOf(sellerOf(m)); } catch (e) {}
+      add(enrich(playerOf(m), m, { inMarket: true, freeMarket: !!isFree(m), salePrice: m.salePrice, bid: b.amount, closes: m.expirationDate,
+        rival: !isFree(m), owner: seller }));
+    });
+    // Plantillas rivales si la API las trae en state.teams: de ahí salen
+    // los objetivos de clausulazo (cláusula + dueño) sin llamadas extra.
+    var squadOf = gFn("squadOf", function () { return []; });
+    var teamIdOf = gFn("teamIdOf", function () { return null; });
+    (st.teams || []).forEach(function (t) {
+      var tid = null;
+      try { tid = teamIdOf(t); } catch (e) {}
+      if (tid && st.myTeamId && String(tid) === String(st.myTeamId)) return;
+      var owner = null;
+      try { owner = nameOf(t) || pick(t, ["teamName", "name"]); } catch (e) {}
+      var rows = [];
+      try { rows = squadOf(t) || []; } catch (e) {}
+      rows.forEach(function (entry) {
+        add(enrich(playerOf(entry), entry && entry.raw ? entry.raw : entry, { rival: true, owner: owner }));
+      });
     });
     (st.players || []).forEach(function (pl) { add(enrich(playerOf(pl), pl, {})); });
     return order;
@@ -1764,8 +2179,8 @@ if(IS_NATIVE){
   function myMoney() {
     var st = gState(); if (!st) return null;
     var moneyOf = gFn("moneyOf", function () { return null; });
-    var m = moneyOf(st.money);
-    if (m == null) m = moneyOf(pick(st.myTeam, ["money", "balance"]));
+    var m = moneyOf(st.myTeam);
+    if (m == null) m = moneyOf(st.money);
     return m;
   }
 
@@ -1971,7 +2386,7 @@ if(IS_NATIVE){
       "</svg>";
   }
 
-  /* ---------- próximos partidos (calendario cargado = jornada actual) ---------- */
+  /* ---------- próximos partidos (Fantasy + calendario público) ---------- */
   function calendarMatches() {
     var st = gState(); if (!st) return [];
     var asArray = gFn("asArray", function (d) { return Array.isArray(d) ? d : []; });
@@ -1980,19 +2395,47 @@ if(IS_NATIVE){
       return {
         home: nameOf(m.local || m.homeTeam) || pick(m, ["localName", "home"]),
         away: nameOf(m.visitor || m.awayTeam) || pick(m, ["visitorName", "away"]),
+        homeImage: (m.local && m.local.image) || (m.homeTeam && (m.homeTeam.image || m.homeTeam.badge || m.homeTeam.logo)) || null,
+        awayImage: (m.visitor && m.visitor.image) || (m.awayTeam && (m.awayTeam.image || m.awayTeam.badge || m.awayTeam.logo)) || null,
         date: pick(m, ["date", "matchDate", "startDate"]),
         week: num(pick(m, ["weekNumber", "week", "jornada"]))
       };
     }).filter(function (m) { return m.home && m.away; });
   }
+  function canonTeam(name) {
+    var n = norm(name).replace(/\b(fc|cf|ud|cd|rc|rcd|ca|sd|de|la|el)\b/g, " ").replace(/\s+/g, " ").trim();
+    var alias = {
+      "atletico madrid": "atletico", "atletico madrid ": "atletico",
+      "barcelona": "barcelona", "espanyol barcelona": "espanyol",
+      "celta vigo": "celta", "celta": "celta",
+      "deportivo coruna": "deportivo", "deportivo": "deportivo",
+      "racing santander": "racing", "racing club": "racing", "racing": "racing",
+      "athletic club": "athletic", "athletic": "athletic",
+      "osasuna": "osasuna", "levante": "levante", "valencia": "valencia",
+      "sevilla": "sevilla", "villarreal": "villarreal", "getafe": "getafe",
+      "rayo vallecano": "rayo", "real betis": "betis", "betis": "betis",
+      "deportivo alaves": "alaves", "alaves": "alaves",
+      "mallorca": "mallorca", "elche": "elche", "malaga": "malaga",
+      "real madrid": "real madrid", "real sociedad": "real sociedad"
+    };
+    return alias[n] || n;
+  }
   function nextMatches(p) {
     if (!p || !p.team) return [];
-    var team = norm(p.team), out = [];
+    var team = canonTeam(p.team), out = [];
     calendarMatches().forEach(function (m) {
-      if (norm(m.home) === team) out.push({ rival: m.away, home: true, date: m.date, week: m.week });
-      else if (norm(m.away) === team) out.push({ rival: m.home, home: false, date: m.date, week: m.week });
+      if (canonTeam(m.home) === team) out.push({ rival: m.away, rivalImage: m.awayImage, teamImage: m.homeImage, home: true, date: m.date, week: m.week });
+      else if (canonTeam(m.away) === team) out.push({ rival: m.home, rivalImage: m.homeImage, teamImage: m.awayImage, home: false, date: m.date, week: m.week });
     });
-    return out;
+    var cutoff = Date.now() - 12 * 3600 * 1000;
+    return out.filter(function (m) {
+      var d = null; try { d = parseDate(m.date); } catch (e) {}
+      return !d || d.getTime() >= cutoff;
+    }).sort(function (a, b) {
+      var da = null, db = null;
+      try { da = parseDate(a.date); db = parseDate(b.date); } catch (e) {}
+      return (da ? da.getTime() : 9e15) - (db ? db.getTime() : 9e15);
+    });
   }
   /* Fuerza del rival: valor medio de sus jugadores en el maestro cargado. */
   function clubStrength(players, clubName) {
@@ -2057,7 +2500,7 @@ if(IS_NATIVE){
         " (" + fmtDate(next.date) + ") → factor " + fmtNum(fRival * fCasa, 2) +
         (strength ? " por fuerza del rival (valor de su once tipo)." : " (sin datos del rival, solo casa/fuera)."));
     } else {
-      detalle.push("Sin próximo partido en el calendario cargado (solo viene la jornada actual): sin corrección por rival.");
+      detalle.push("Sin próximo partido en el calendario (Fantasy + público): sin corrección por rival.");
     }
     if (isInjured(p)) detalle.push("Ojo: consta lesionado/sancionado; esperado casi nulo hasta que vuelva.");
     return { xp: Math.round(xp * 10) / 10, media: media, titular: tit, rival: rival, detalle: detalle };
@@ -2296,7 +2739,7 @@ if(IS_NATIVE){
       if (next.length) next.forEach(function (m) {
         lines.push("Próximo: " + (m.home ? "en casa vs " : "fuera vs ") + m.rival + ", " + fmtDate(m.date) + ".");
       });
-      else lines.push("No sale su equipo en el calendario cargado (solo viene la jornada actual y el nombre del club puede no coincidir).");
+      else lines.push("No sale su equipo en el calendario cargado (Fantasy + público).");
       lines.push("Calendario duro de 3+ rivales = vender antes; racha fácil = comprar ~2 jornadas antes (EXPERTO §7).");
     } else if (found.length) {
       focus = found[0];
@@ -2373,8 +2816,8 @@ if(IS_NATIVE){
         ul3.appendChild(el("li", (m.home ? "En casa vs " : "Fuera vs ") + m.rival + " — " + fmtDate(m.date)));
       });
       box.appendChild(ul3);
-      box.appendChild(el("p", "El calendario cargado solo trae la jornada actual.", "sub"));
-    } else box.appendChild(el("p", "Sin partido en el calendario cargado para su equipo (o el nombre del club no coincide).", "mut"));
+      box.appendChild(el("p", "Calendario Fantasy + público, próximos partidos primero.", "sub"));
+    } else box.appendChild(el("p", "Sin próximo partido en el calendario para su equipo.", "mut"));
   }
   function renderVerdicts(players) {
     var box = ui.verdictBox; if (!box) return;
@@ -2560,11 +3003,25 @@ function imgHTML(p,extraCls){
   return '<span class="ini" aria-hidden="true">'+esc(initials(p.name))+"</span>";
 }
 function photoHTML(p){return '<span class="pwrap">'+imgHTML(p)+"</span>"}
+/* escudo de equipo: imagen dada, o la del mapa construido con los jugadores
+   cargados (teamImage de la API), o iniciales si no hay logo */
+var crestMap={};
+function buildCrestMap(all){
+  crestMap={};
+  (all||[]).forEach(function(p){
+    if(p.team&&p.teamImage&&!crestMap[norm(p.team)])crestMap[norm(p.team)]=p.teamImage;
+  });
+}
+function crestHTML(team,image,big){
+  var url=image||(team?crestMap[norm(team)]:null);
+  if(url)return '<img class="crest'+(big?" big":"")+'" src="'+esc(url)+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML=\'<span class=&quot;crest-fallback&quot;>'+esc(initials(team))+'</span>\'">';
+  return '<span class="crest-fallback" aria-hidden="true">'+esc(initials(team))+"</span>";
+}
 
 /* ---------- datos reales mapeados ---------- */
 var lastPlayers=[],lastAll=[],histSig="",rivalState=null;
 function weekNumber(){try{var w=state.week;return w?num(w.weekNumber!=null?w.weekNumber:w.number):null}catch(e){return null}}
-function myMoney(){try{var m=moneyOf(state.money);if(m==null)m=moneyOf(pick(state.myTeam,["money","balance"]));return m}catch(e){return null}}
+function myMoney(){try{var m=moneyOf(state.myTeam);if(m==null)m=moneyOf(state.money);return m}catch(e){return null}}
 function delta7(series,value){
   var pts=((series&&series.points)||[]).map(function(x){var d=null;try{d=parseDate(x.d)}catch(e){}
     return {d:d,v:num(x.v)}}).filter(function(x){return x.d&&x.v!=null});
@@ -2613,7 +3070,7 @@ function enrich(p,all){
 }
 function collect(){
   var ff=FF();if(!ff)return {all:[],squad:[],market:[]};
-  var all=ff.collectPlayers();lastAll=all;
+  var all=ff.collectPlayers();lastAll=all;buildCrestMap(all);
   var squad=all.filter(function(p){return p.mine});
   var market=all.filter(function(p){return p.inMarket});
   var seen={},relevant=[];
@@ -2628,8 +3085,16 @@ function fixtures(){
     return asArray(state.calendar,["calendar","matches","data","elements"]).filter(isObj).map(function(m){
       return {home:nameOf(m.local||m.homeTeam)||pick(m,["localName","home"]),
               away:nameOf(m.visitor||m.awayTeam)||pick(m,["visitorName","away"]),
+              homeImage:(m.local&&m.local.image)||null,
+              awayImage:(m.visitor&&m.visitor.image)||null,
               date:pick(m,["date","matchDate","startDate"])};
-    }).filter(function(m){return m.home&&m.away});
+    }).filter(function(m){return m.home&&m.away}).filter(function(m){
+      var d=null;try{d=parseDate(m.date)}catch(e){}
+      return !d||d.getTime()>=Date.now()-12*3600*1000;
+    }).sort(function(a,b){
+      var da=null,db=null;try{da=parseDate(a.date);db=parseDate(b.date)}catch(e){}
+      return (da?da.getTime():9e15)-(db?db.getTime():9e15);
+    });
   }catch(e){return []}
 }
 function standingRows(){
@@ -2642,6 +3107,7 @@ function standingRows(){
         manager:nameOf(r.manager)||pick(r,["managerName","userName"])||nameOf(teamInfo.manager)||pick(teamInfo,["managerName"])||"",
         points:num(pick(r,["points","totalPoints","score"])),
         value:num(pick(r,["teamValue","value"])||pick(r.team,["value","teamValue"])||pick(teamInfo,["teamValue","value"])),
+        money:(tid&&state.rivalMoney&&state.rivalMoney[tid]!=null)?state.rivalMoney[tid]:(tid&&state.myTeamId&&String(tid)===String(state.myTeamId)?myMoney():null),
         me:!!(tid&&state.myTeamId&&String(tid)===String(state.myTeamId))};
     });
   }catch(e){return []}
@@ -2700,7 +3166,7 @@ function rowHTML(p,opts){
       '<div class="ppts"><div class="n">'+(p.points!=null?p.points:"—")+'</div><div class="k">PTS</div></div>';
   return '<button class="prow" data-player="'+esc(p.key)+'">'+photoHTML(p)+
     '<span class="pmid"><span class="pname">'+esc(p.name)+'</span>'+
-    '<span class="psub" style="display:block">'+esc(p.team||"Equipo sin dato")+
+    '<span class="psub" style="display:block">'+crestHTML(p.team,p.teamImage)+esc(p.team||"Equipo sin dato")+
     (opts.market?" "+barsHTML(p.interes.level):"")+"</span></span>"+right+"</button>";
 }
 function rowsHTML(list,opts){
@@ -2743,6 +3209,386 @@ function planActions(data){
   return acts;
 }
 
+/* ---------- apartado Plan: script + IA Luna ----------
+   Analiza mercado del día, dinero, cláusulas abiertas / que se abren
+   antes de la jornada, proyección de precios y puntos esperados, y
+   recomienda según el día: comprar, hacer dinero/clausulazos, recambios
+   por posición, mejor once, blindajes… o nada si no hay buenas compras.
+   Reglas de EXPERTO.md. Lo que la API no trae se etiqueta, no se inventa. */
+function planProjection(p){
+  var pts=seriesPoints(p).filter(function(x){return x.date});
+  var deltas=[];
+  for(var i=1;i<pts.length;i++)deltas.push(pts[i].v-pts[i-1].v);
+  var dHoy=p.hoy!=null?p.hoy:(deltas.length?deltas[deltas.length-1]:null);
+  var dAyer=deltas.length>=2?deltas[deltas.length-2]:null;
+  var streak=0,sign=0;
+  for(var j=deltas.length-1;j>=0;j--){
+    var sg=deltas[j]>0?1:deltas[j]<0?-1:0;
+    if(!sg)break;
+    if(!sign)sign=sg;
+    if(sg!==sign)break;
+    streak++;
+  }
+  if(dHoy==null||!p.value)return {dHoy:dHoy,manana:null,semana:null,prob:null,streak:streak,sign:sign,nota:"sin tendencia hoy"};
+  var prob,factor,nota;
+  if(dHoy>0){
+    if(dAyer!=null&&dAyer>0&&dHoy>=dAyer){prob=98;factor=0.95;nota="acelera: sigue el 98,2%"}
+    else if(dAyer!=null&&dAyer>0&&dHoy<dAyer/2){prob=62;factor=0.35;nota="frena fuerte: solo sigue el 61,9%"}
+    else if(streak>=3){prob=87;factor=0.8;nota="racha de "+streak+" días: sigue el 87,3%"}
+    else{prob=82;factor=0.7;nota="subiendo: sigue el 81,8%"}
+  }else if(dHoy<0){
+    if(streak>=3){prob=88;factor=0.85;nota="racha bajando de "+streak+" días: baja el 88,4%"}
+    else{prob=75;factor=0.65;nota="bajando con inercia"}
+  }else{prob=50;factor=0;nota="plano hoy"}
+  var manana=Math.round(dHoy*factor);
+  var semana=0,cur=dHoy;
+  for(var k=0;k<7;k++){cur=cur*factor;semana+=cur}
+  return {dHoy:dHoy,dAyer:dAyer,manana:manana,semana:Math.round(semana),prob:prob,
+    streak:streak,sign:sign,nota:nota,
+    pctSemana:p.value?semana/p.value*100:null};
+}
+function purchaseDates(){
+  var map={};
+  try{(state.activity||[]).forEach(function(a){
+    if(!a||typeof a!=="object")return;
+    var type=num(a.activityTypeId!=null?a.activityTypeId:a.type);
+    if(type!==1&&type!==31)return; /* cláusula/traspaso y compra en mercado */
+    var name=null;
+    try{name=(a.playerMaster&&a.playerMaster.nickname)||nameOf(a.playerMaster)||nameOf(a.player)}catch(e){}
+    var d=null;try{d=parseDate(a.createdAt||a.date)}catch(e){}
+    if(name&&d){var k=norm(name);if(!map[k]||d>map[k])map[k]=d}
+  })}catch(e){}
+  return map;
+}
+function clauseInfo(p,firstMatch,purchases){
+  var open=null,source=null;
+  if(p.clauseOpenDate){try{open=parseDate(p.clauseOpenDate)}catch(e){}if(open)source="fecha de la API"}
+  if(!open&&p.signedDate){var sd=null;try{sd=parseDate(p.signedDate)}catch(e){}
+    if(sd){open=new Date(sd.getTime()+14*86400000);source="fichaje + 2 semanas protegido"}}
+  if(!open&&purchases&&purchases[p.key]){
+    open=new Date(purchases[p.key].getTime()+14*86400000);
+    source="último fichaje en actividad + 2 semanas protegido";
+  }
+  var now=new Date(),todayStart=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  var tomorrow=new Date(todayStart.getTime()+86400000);
+  var active=null;
+  if(p.clauseActive===true||p.clauseActive==="true")active=true;
+  else if(p.clauseActive===false||p.clauseActive==="false")active=false;
+  else if(open)active=open.getTime()<=now.getTime();
+  return {clause:p.clause,open:open,source:source,active:active,
+    opensToday:!!(open&&open>=todayStart&&open<tomorrow),
+    opensBeforeWeek:!!(open&&firstMatch&&open.getTime()>now.getTime()&&open.getTime()<=firstMatch.getTime()),
+    ratio:(p.clause!=null&&p.value)?p.clause/p.value:null};
+}
+function buildPlan(data){
+  var ff=FF(),money=myMoney(),squad=data.squad,market=data.market.filter(function(p){return !p.mine});
+  var teamValue=squad.reduce(function(s,p){return s+(p.value||0)},0);
+  var fix=fixtures(),firstMatch=null;
+  if(fix.length){try{firstMatch=parseDate(fix[0].date)}catch(e){}}
+  var clauseClose=firstMatch?new Date(firstMatch.getTime()-24*3600000):null;
+  var shieldAt=firstMatch?new Date(firstMatch.getTime()-48*3600000):null;
+  var purchases=purchaseDates();
+  var rows=standingRows();
+  var rivalMoneyMax=null;
+  rows.forEach(function(r){if(!r.me&&r.money!=null&&(rivalMoneyMax==null||r.money>rivalMoneyMax))rivalMoneyMax=r.money});
+  /* necesidades por posición y huecos del once */
+  var counts={POR:0,DEF:0,MED:0,DEL:0},healthy={POR:0,DEF:0,MED:0,DEL:0};
+  squad.forEach(function(p){if(counts[p.pos]!=null){counts[p.pos]++;
+    if((p.titular==null||p.titular>=50)&&!(p.verdict&&/VENDER HOY/.test(p.verdict.accion)))healthy[p.pos]++}});
+  var minNeed={POR:2,DEF:5,MED:5,DEL:3},needs=[];
+  Object.keys(minNeed).forEach(function(pos){
+    if(healthy[pos]<minNeed[pos])needs.push({pos:pos,have:healthy[pos],want:minNeed[pos],
+      txt:pos+": "+healthy[pos]+" fiables de "+minNeed[pos]+" recomendados"});
+  });
+  var xi=null;try{xi=ff?ff.bestXI(data.all):null}catch(e){}
+  var xiKeys={},weak=[];
+  if(xi)xi.xi.forEach(function(x){var p=squad.filter(function(q){return q.key===x.p.key})[0]||x.p;
+    xiKeys[p.key]=1;
+    if((p.titular!=null&&p.titular<60)||(x.xp!=null&&x.xp<3))
+      weak.push({p:p,xp:x.xp,txt:p.name+" ("+p.pos+") en el once con "+
+        (p.titular!=null?p.titular+" % titular":"titularidad sin dato")+
+        (x.xp!=null?", ~"+fmtNum(x.xp)+" esperados":"")});
+  });
+  var bench=squad.filter(function(p){return !xiKeys[p.key]})
+    .sort(function(a,b){return (b.esperado||0)-(a.esperado||0)});
+  /* candidatos de mercado puntuados */
+  var needPos={};needs.forEach(function(n){needPos[n.pos]=1});
+  weak.forEach(function(w){needPos[w.p.pos]=1});
+  var candidates=market.map(function(p){
+    var proj=planProjection(p);
+    var price=p.salePrice!=null?p.salePrice:p.value;
+    var ceiling=p.puja!=null?p.puja:(price!=null?Math.round(price*1.1/1000)*1000:null);
+    var afford=money!=null&&ceiling!=null?ceiling<=money:null;
+    var score=0,reasons=[];
+    if(p.verdict&&p.verdict.accion==="COMPRAR"){score+=3;reasons.push("veredicto COMPRAR")}
+    if(p.verdict&&p.verdict.accion==="NO COMPRAR")score-=4;
+    if(price!=null&&price<6000000&&(p.media||0)>=3&&(p.titular||0)>=70){score+=2;reasons.push("perfil chollo")}
+    if(proj.manana!=null&&proj.manana>0){score+=Math.min(2,proj.manana/300000);reasons.push("proyección mañana "+fmtDelta(proj.manana))}
+    if(proj.manana!=null&&proj.manana<0)score-=2;
+    if(p.esperado!=null)score+=Math.min(2.5,p.esperado/3);
+    if(needPos[p.pos]){score+=2;reasons.push("cubre hueco en "+p.pos)}
+    if(afford===false)score-=1.5;
+    if(p.bid!=null&&p.value&&p.bid>p.value*1.25){score-=4;reasons.push("puja ya sobrepagada")}
+    return {p:p,proj:proj,price:price,ceiling:ceiling,afford:afford,score:score,reasons:reasons};
+  }).sort(function(a,b){return b.score-a.score});
+  var goodBuys=candidates.filter(function(c){return c.score>=4&&c.afford!==false&&
+    ((c.p.titular!=null&&c.p.titular>=60)||(c.p.esperado!=null&&c.p.esperado>=3.5))});
+  /* especulación: solo dinero */
+  var spec=candidates.filter(function(c){
+    return c.price!=null&&c.price<=12000000&&c.proj.manana>0&&
+      c.proj.pctSemana!=null&&c.proj.pctSemana>=4&&c.afford!==false&&
+      !(c.p.verdict&&c.p.verdict.accion==="NO COMPRAR");
+  }).sort(function(a,b){return b.proj.pctSemana-a.proj.pctSemana});
+  /* ventas */
+  var sells=squad.filter(function(p){return p.verdict&&/^VENDER/.test(p.verdict.accion)})
+    .map(function(p){return {p:p,proj:planProjection(p)}})
+    .sort(function(a,b){return (a.p.verdict.accion==="VENDER HOY"?0:1)-(b.p.verdict.accion==="VENDER HOY"?0:1)||(a.proj.manana||0)-(b.proj.manana||0)});
+  /* cláusulas mías en riesgo */
+  var myClauses=squad.map(function(p){return {p:p,info:clauseInfo(p,firstMatch,purchases)}})
+    .filter(function(x){return x.info.clause!=null});
+  var atRisk=myClauses.filter(function(x){
+    var i=x.info;
+    return (i.active!==false)&&(i.ratio!=null&&i.ratio<1.45)&&
+      (rivalMoneyMax==null||rivalMoneyMax>=i.clause);
+  }).sort(function(a,b){return (a.info.ratio||9)-(b.info.ratio||9)});
+  var openingMine=myClauses.filter(function(x){return x.info.opensToday||x.info.opensBeforeWeek});
+  /* objetivos de clausulazo: rivales con cláusula conocida */
+  var clauseTargets=data.all.filter(function(p){return !p.mine&&(p.rival||p.inMarket)&&p.clause!=null})
+    .map(function(p){
+      var pp=p.series?p:enrich(p,data.all);
+      var info=clauseInfo(pp,firstMatch,purchases),proj=planProjection(pp);
+      var afford=money!=null?info.clause<=money:null;
+      var score=0;
+      if(info.ratio!=null)score+=Math.max(0,(1.6-info.ratio)*4);
+      if(pp.esperado!=null)score+=Math.min(2.5,pp.esperado/3);
+      if(proj.manana>0)score+=1;
+      if(needPos[pp.pos])score+=2;
+      if(afford===false)score-=5;
+      if(info.active===false&&!info.opensBeforeWeek)score-=3;
+      return {p:pp,info:info,proj:proj,afford:afford,score:score};
+    }).filter(function(x){return x.score>=2.5})
+    .sort(function(a,b){return b.score-a.score});
+  /* modo del día */
+  var needMoney=money!=null&&(money<0||money<2000000);
+  var needPlayers=needs.length>0||weak.length>0||squad.length<14;
+  var actions=[];
+  function act(kind,cls,p,title,sub){actions.push({kind:kind,cls:cls,p:p||null,title:title,sub:sub})}
+  if(money!=null&&money<0&&sells.length)
+    act("Vender","sell",sells[0].p,"Vende primero a "+sells[0].p.name+" · "+fmtM(sells[0].p.value),
+      "Estás en negativo ("+fmtM(money)+"€): con saldo negativo haces 0 puntos. "+(sells[0].p.verdict.razones[0]||""));
+  openingMine.forEach(function(x){
+    act("Cláusula","clause",x.p,"Se abre la cláusula de "+x.p.name+(x.info.opensToday?" hoy":" antes de la jornada"),
+      fmtM(x.info.clause)+" ("+(x.info.ratio?fmtNum(x.info.ratio,2)+"× su valor":"")+")"+
+      (x.info.open?" · "+dateMatch(x.info.open.toISOString()):"")+
+      (shieldAt?" · blindaje ideal ~"+dateMatch(shieldAt.toISOString()):""));
+  });
+  atRisk.slice(0,2).forEach(function(x){
+    var i=x.info,sub="Cláusula "+fmtM(i.clause)+" = "+fmtNum(i.ratio,2)+"× valor"+
+      (rivalMoneyMax!=null?" · el rival más rico tiene "+fmtM(rivalMoneyMax):"")+".";
+    if(rivalMoneyMax!=null&&rivalMoneyMax>i.clause){
+      var cost=Math.round((rivalMoneyMax+100000-i.clause)/2);
+      sub+=cost<=x.p.value*0.25
+        ?" Sacarlo de su alcance cuesta ~"+fmtM(cost)+" (pagas 1, sube 2)."
+        :" Sacarlo de su alcance cuesta ~"+fmtM(cost)+" (>25% de su valor: no compensa, mejor blindar).";
+    }
+    if(shieldAt)sub+=" Blindaje ~48 h antes: "+dateMatch(shieldAt.toISOString())+".";
+    act("Blindar","shield",x.p,"Protege a "+x.p.name,sub);
+  });
+  if(needPlayers&&goodBuys.length)
+    goodBuys.slice(0,3).forEach(function(c){
+      act("Comprar","buy",c.p,"Puja por "+c.p.name+" ("+c.p.pos+") hasta "+fmtM(c.ceiling),
+        "Vale "+fmtM(c.price)+" · esperados ~"+fmtNum(c.p.esperado)+" · titular "+(c.p.titular!=null?c.p.titular+" %":"sin dato")+
+        " · proyección mañana "+fmtDelta(c.proj.manana)+" ("+c.proj.nota+"). "+c.reasons.join(" · "));
+    });
+  clauseTargets.slice(0,2).forEach(function(x){
+    act("Clausular","clause",x.p,"Clausulazo a "+x.p.name+" por "+fmtM(x.info.clause),
+      (x.p.owner?"De "+x.p.owner+" · ":"")+fmtNum(x.info.ratio,2)+"× su valor "+fmtM(x.p.value)+
+      " · esperados ~"+fmtNum(x.p.esperado)+" · proyección mañana "+fmtDelta(x.proj.manana)+
+      (x.info.active===false&&x.info.open?" · se abre "+dateMatch(x.info.open.toISOString()):" · cláusula abierta")+
+      ". Sin deuda: las cláusulas no se pagan a crédito.");
+  });
+  if(!needPlayers&&needMoney&&spec.length)
+    spec.slice(0,2).forEach(function(c){
+      act("Dinero","buy",c.p,"Especula con "+c.p.name+" hasta "+fmtM(c.ceiling),
+        "Barato ("+fmtM(c.price)+") y alcista: proyección 7 días "+fmtDelta(c.proj.semana)+
+        " ("+fmtNum(c.proj.pctSemana)+"%). Compra hoy, vende cuando frene; no lo necesitas en el once.");
+    });
+  sells.slice(0,2).forEach(function(x){
+    if(actions.some(function(a){return a.p&&a.p.key===x.p.key}))return;
+    act("Vender","sell",x.p,"Vende a "+x.p.name+" · "+fmtM(x.p.value),
+      x.p.verdict.accion.toLowerCase()+" · proyección mañana "+fmtDelta(x.proj.manana)+". "+
+      (x.p.verdict.razones[1]||x.p.verdict.razones[0]||""));
+  });
+  if(xi&&xi.complete)
+    act("Once","",null,"Deja el "+xi.formation+" (~"+fmtNum(xi.total)+" esperados)",
+      xi.xi.map(function(x){return x.p.name}).join(" · ")+
+      (bench.length?". Banquillo por orden: "+bench.slice(0,4).map(function(p){return p.name}).join(", ")+".":""));
+  var headline,sub,mood="";
+  if(money!=null&&money<0){headline="Hoy toca vender";mood="bad";
+    sub="Saldo negativo: sin vender antes del primer partido haces 0 puntos. Nada de comprar hasta salir del rojo."}
+  else if(openingMine.length){headline="Ojo: se te abren cláusulas";mood="warn";
+    sub="Antes de comprar nada, protege a los tuyos que quedan expuestos."}
+  else if(needPlayers&&goodBuys.length){headline="Hoy toca fichar"; 
+    sub="Tienes huecos ("+needs.map(function(n){return n.pos}).join(", ")+") y hay compras buenas en el mercado de hoy."}
+  else if(needPlayers&&clauseTargets.length){headline="Hoy toca clausular";
+    sub="El mercado libre no trae lo que necesitas, pero hay cláusulas pagables que te arreglan el once."}
+  else if(needPlayers){headline="Necesitas recambios, pero hoy no";
+    mood="warn";sub="Hay huecos en tu plantilla y ninguna compra de hoy compensa: no sobrepujes por rellenar. Espera al mercado de mañana o a que se abra una cláusula."}
+  else if(needMoney&&spec.length){headline="Hoy toca hacer dinero";
+    sub="El once está cubierto y vas justo de caja: especula con rachas baratas y vende cuando frenen."}
+  else if(sells.length&&sells[0].p.verdict.accion==="VENDER HOY"){headline="Hoy toca vender";
+    sub="Hay bajadas con inercia en tu plantilla: cada día que esperas valen menos."}
+  else{headline="Hoy, nada";sub="Sin compras que compensen, sin cláusulas urgentes y con el once cubierto. Guarda el dinero y revisa mañana: no fichar también es un plan."}
+  return {money:money,teamValue:teamValue,firstMatch:firstMatch,clauseClose:clauseClose,shieldAt:shieldAt,
+    counts:counts,needs:needs,weak:weak,xi:xi,bench:bench,candidates:candidates,goodBuys:goodBuys,
+    spec:spec,sells:sells,myClauses:myClauses,atRisk:atRisk,openingMine:openingMine,
+    clauseTargets:clauseTargets,needMoney:needMoney,needPlayers:needPlayers,actions:actions,
+    headline:headline,sub:sub,mood:mood,rivalMoneyMax:rivalMoneyMax};
+}
+function planContext(plan){
+  function slimP(p){return p?{nombre:p.name,pos:p.pos,valor:p.value,hoy:p.hoy,
+    esperados:p.esperado,titularPct:p.titular,clausula:p.clause!=null?p.clause:null,
+    veredicto:p.verdict?p.verdict.accion:null}:null}
+  return {
+    titular:plan.headline,resumen:plan.sub,dinero:plan.money,valorEquipo:plan.teamValue,
+    primerPartido:plan.firstMatch?plan.firstMatch.toISOString():null,
+    cierreClausulas:plan.clauseClose?plan.clauseClose.toISOString():null,
+    necesidades:plan.needs.map(function(n){return n.txt}),
+    huecosOnce:plan.weak.map(function(w){return w.txt}),
+    accionesScript:plan.actions.map(function(a){return a.kind+": "+a.title+" — "+a.sub}),
+    mejoresCompras:plan.candidates.slice(0,6).map(function(c){return {jugador:slimP(c.p),
+      precio:c.price,techoPuja:c.ceiling,proyeccionManana:c.proj.manana,
+      proyeccion7d:c.proj.semana,probSiguePct:c.proj.prob,razones:c.reasons}}),
+    clausulasMiasEnRiesgo:plan.atRisk.map(function(x){return {jugador:slimP(x.p),
+      clausula:x.info.clause,ratio:x.info.ratio,abierta:x.info.active,
+      seAbre:x.info.open?x.info.open.toISOString():null}}),
+    seMeAbren:plan.openingMine.map(function(x){return {jugador:slimP(x.p),
+      clausula:x.info.clause,seAbre:x.info.open?x.info.open.toISOString():null,fuente:x.info.source}}),
+    objetivosClausulazo:plan.clauseTargets.slice(0,5).map(function(x){return {jugador:slimP(x.p),
+      dueno:x.p.owner||null,clausula:x.info.clause,ratio:x.info.ratio,
+      abierta:x.info.active,seAbre:x.info.open?x.info.open.toISOString():null,
+      proyeccionManana:x.proj.manana}}),
+    ventas:plan.sells.map(function(x){return {jugador:slimP(x.p),proyeccionManana:x.proj.manana}}),
+    mejorOnce:plan.xi?{formacion:plan.xi.formation,esperados:plan.xi.total,
+      once:plan.xi.xi.map(function(x){return x.p.name+" ("+fmtNum(x.xp)+")"}),
+      banquillo:plan.bench.slice(0,5).map(function(p){return p.name})}:null,
+    nota:"Plan calculado por script con reglas EXPERTO.md. Como IA, revisa si el orden y las recomendaciones tienen sentido con todo el contexto, corrige lo que veas mal y di claramente qué hacer hoy y qué no hacer. Si no hay buenas compras, dilo."
+  };
+}
+function panelPlan(data){
+  if(!hasData())return '<h2 class="sec">Plan del día</h2>'+
+    emptyPanel("Sin datos todavía","Conecta tu cuenta y aquí saldrá tu plan: qué comprar, qué vender, cláusulas y mejor once.");
+  var plan=buildPlan(data);
+  var h='<h2 class="sec">Plan del día <span class="hint">script + Luna IA</span></h2>';
+  h+='<div class="planhero '+plan.mood+'"><div class="pk">⚡ Veredicto de hoy</div>'+
+    '<div class="pt">'+esc(plan.headline)+'</div><div class="ps">'+esc(plan.sub)+'</div>'+
+    '<div class="pillrow">'+
+    '<span class="pill '+(plan.money!=null&&plan.money<0?"dn":"up")+'">💶 <b>'+(plan.money!=null?fmtM(plan.money)+"€":"sin dato")+"</b></span>"+
+    '<span class="pill">Equipo <b>'+fmtM(plan.teamValue)+"</b></span>"+
+    (plan.firstMatch?'<span class="pill">Jornada <b>'+esc(dateMatch(plan.firstMatch.toISOString()))+"</b></span>":"")+
+    (plan.clauseClose?'<span class="pill am">Cláusulas cierran <b>'+esc(dateMatch(plan.clauseClose.toISOString()))+"</b></span>":"")+
+    '<span class="pill">Mercado <b>'+esc(marketCloseHint())+"</b></span>"+
+    "</div></div>";
+  h+='<button type="button" class="planbtn" data-plan-luna>Pedir el plan a Luna 🌙'+
+    "<small>IA con todo este contexto: mercado, dinero, cláusulas y proyecciones</small></button>";
+  h+='<h2 class="sec">Qué hacer, en orden</h2>';
+  if(plan.actions.length){
+    h+='<div class="hoy">'+plan.actions.map(function(a){
+      var inner='<span class="kind '+a.cls+'">'+esc(a.kind)+'</span>'+
+        '<span class="tx"><span class="t1">'+esc(a.title)+'</span><span class="t2">'+esc(a.sub)+"</span></span>"+
+        (a.p?'<span class="go">›</span>':"");
+      return a.p?'<button class="act" data-player="'+esc(a.p.key)+'">'+imgHTML(a.p)+inner+"</button>"
+        :'<div class="act" style="cursor:default">'+inner+"</div>";
+    }).join("")+"</div>";
+  }else h+='<div class="emptybox"><b>Nada hoy</b>Ni compras, ni ventas, ni cláusulas urgentes.</div>';
+  /* necesidades */
+  h+='<h2 class="sec">Tu situación</h2><div class="sumgrid" style="grid-template-columns:repeat(4,minmax(0,1fr))">'+
+    ["POR","DEF","MED","DEL"].map(function(pos){
+      return '<div class="sum"><div class="k">'+pos+'</div><div class="v">'+plan.counts[pos]+
+        '</div><div class="s">en plantilla</div></div>';
+    }).join("")+"</div>";
+  if(plan.needs.length||plan.weak.length)
+    h+='<p class="undertxt">'+plan.needs.map(function(n){return esc(n.txt)}).join(" · ")+
+      (plan.weak.length?(plan.needs.length?"<br>":"")+"Huecos del once: "+
+        plan.weak.map(function(w){return esc(w.txt)}).join(" · "):"")+"</p>";
+  else h+='<p class="undertxt">Plantilla cubierta por posiciones y sin huecos claros en el once.</p>';
+  /* cláusulas */
+  h+='<h2 class="sec">Cláusulas</h2>';
+  if(plan.openingMine.length)
+    h+='<p class="undertxt">🔓 <b>Se te abren</b> '+
+      plan.openingMine.map(function(x){return "<b>"+esc(x.p.name)+"</b> "+fmtM(x.info.clause)+
+        (x.info.open?" el "+esc(dateMatch(x.info.open.toISOString())):"")}).join(" · ")+
+      (plan.shieldAt?". Blindaje ideal: "+esc(dateMatch(plan.shieldAt.toISOString()))+" (48 h antes del primer partido).":"")+"</p>";
+  if(plan.atRisk.length)
+    h+=rowsHTML(plan.atRisk.map(function(x){return x.p}));
+  if(plan.clauseTargets.length){
+    h+='<div class="grouptag">Objetivos de clausulazo</div><div class="hoy">'+
+      plan.clauseTargets.slice(0,4).map(function(x){
+        return '<button class="act" data-player="'+esc(x.p.key)+'">'+imgHTML(x.p)+
+          '<span class="kind clause">Clausular</span><span class="tx"><span class="t1">'+
+          esc(x.p.name)+" · "+fmtM(x.info.clause)+'</span><span class="t2">'+
+          (x.p.owner?"De "+esc(x.p.owner)+" · ":"")+fmtNum(x.info.ratio,2)+"× valor · esperados ~"+
+          fmtNum(x.p.esperado)+" · mañana "+fmtDelta(x.proj.manana)+
+          (x.info.active===false&&x.info.open?" · se abre "+esc(dateMatch(x.info.open.toISOString())):" · abierta")+
+          "</span></span><span class=\"go\">›</span></button>";
+      }).join("")+"</div>";
+  }
+  if(!plan.myClauses.length&&!plan.clauseTargets.length)
+    h+='<div class="emptybox"><b>Sin datos de cláusulas</b>La API cargada no trae cláusulas de tu plantilla ni de rivales en estos datos. Revisa en la app oficial quién se te abre hoy; si me pasas los nombres te digo a quién blindar.</div>';
+  else if(!plan.atRisk.length&&!plan.openingMine.length)
+    h+='<p class="undertxt">Ninguna cláusula tuya en riesgo con los datos cargados.</p>';
+  /* mercado del día */
+  h+='<h2 class="sec">Mercado de hoy <span class="hint">'+esc(marketCloseHint())+"</span></h2>";
+  if(plan.candidates.length){
+    h+='<div class="rows">'+plan.candidates.slice(0,8).map(function(c){
+      var p=c.p;
+      return '<button class="prow" data-player="'+esc(p.key)+'">'+photoHTML(p)+
+        '<span class="pmid"><span class="pname">'+esc(p.name)+'</span>'+
+        '<span class="psub" style="display:block">'+crestHTML(p.team,p.teamImage)+esc(p.team||"")+
+        " · "+p.pos+" · esp. ~"+fmtNum(p.esperado)+" · titular "+(p.titular!=null?p.titular+" %":"—")+"</span></span>"+
+        '<div class="pval"><div class="v">'+fmtM(c.price)+'</div><div class="d '+cls(c.proj.manana)+'">'+
+        (c.proj.manana!=null?"mañana "+fmtDelta(c.proj.manana):"sin proyección")+"</div></div>"+
+        '<div class="ppts"><div class="n" style="font-size:15px">'+(c.ceiling!=null?fmtM(c.ceiling):"—")+
+        '</div><div class="k">TECHO PUJA</div></div></button>';
+    }).join("")+"</div>"+
+    '<p class="undertxt">Proyección de mañana según racha y aceleración de hoy (reglas EXPERTO). '+
+    (plan.goodBuys.length?"Hay "+plan.goodBuys.length+" compra(s) que compensan."
+      :"Ninguna compra de hoy compensa de verdad: mejor guardar el dinero.")+"</p>";
+  }else h+='<div class="emptybox"><b>Sin mercado</b>No hay jugadores en el mercado de tu liga en los datos cargados.</div>';
+  /* proyección plantilla */
+  var projMine=data.squad.map(function(p){return {p:p,proj:planProjection(p)}})
+    .filter(function(x){return x.proj.manana!=null});
+  var up=projMine.filter(function(x){return x.proj.manana>0}).sort(function(a,b){return b.proj.manana-a.proj.manana}).slice(0,3);
+  var down=projMine.filter(function(x){return x.proj.manana<0}).sort(function(a,b){return a.proj.manana-b.proj.manana}).slice(0,3);
+  if(up.length||down.length){
+    h+='<h2 class="sec">Proyección de tu plantilla</h2>';
+    if(up.length)h+='<div class="grouptag">Suben mañana</div>'+rowsHTML(up.map(function(x){return x.p}));
+    if(down.length)h+='<div class="grouptag">Bajan mañana</div>'+rowsHTML(down.map(function(x){return x.p}));
+    h+='<p class="undertxt">Estimación por racha/aceleración, no garantía: el valor cambia ~00:15 según demanda global.</p>';
+  }
+  /* mejor once */
+  if(plan.xi&&plan.xi.xi.length){
+    var byPos={POR:[],DEF:[],MED:[],DEL:[]};
+    plan.xi.xi.forEach(function(x){var p=data.squad.filter(function(q){return q.key===x.p.key})[0]||x.p;
+      if(byPos[p.pos])byPos[p.pos].push({p:p,xp:x.xp})});
+    h+='<h2 class="sec">Mejor once · '+esc(plan.xi.formation)+
+      ' <span class="hint">~'+fmtNum(plan.xi.total)+" esperados</span></h2>"+
+      '<div class="xigrid">'+["POR","DEF","MED","DEL"].map(function(pos){
+        return '<div class="xicol"><div class="xk">'+pos+"</div>"+
+          (byPos[pos].length?byPos[pos].map(function(x){
+            return '<div class="xp-row"><span>'+esc(x.p.name)+"</span><b>"+fmtNum(x.xp)+"</b></div>";
+          }).join(""):'<div class="xp-row"><span>—</span></div>')+"</div>";
+      }).join("")+"</div>"+
+      (plan.bench.length?'<p class="undertxt">Banquillo por orden: '+
+        plan.bench.slice(0,6).map(function(p){return esc(p.name)+" (~"+fmtNum(p.esperado)+")"}).join(" · ")+".</p>":"")+
+      '<p class="undertxt">Pon este once antes del primer partido'+
+      (plan.firstMatch?" ("+esc(dateMatch(plan.firstMatch.toISOString()))+")":"")+
+      " y con saldo positivo, o haces 0 puntos.</p>";
+  }
+  h+='<p class="swipehint">Desliza ⇄ o usa los botones de abajo</p>';
+  return h;
+}
+
 /* ---------- paneles ---------- */
 function panelInicio(data){
   if(!hasData())return '<h2 class="sec">Tu resumen <span class="hint">desliza de lado ⇄</span></h2>'+
@@ -2763,8 +3609,10 @@ function panelInicio(data){
   if(!bajan.length)bajan=data.squad.slice().sort(function(a,b){return (a.hoy||1e18)-(b.hoy||1e18)}).slice(0,2);
   var fix=fixtures();
   return '<h2 class="sec">Tu resumen <span class="hint">desliza de lado ⇄</span></h2>'+
-    '<div class="sumgrid">'+
-    '<div class="sum"><div class="k">Dinero</div><div class="v'+(money!=null&&Math.abs(money)>=100000000?" long":"")+'">'+fmtMshort(money)+'</div><div class="s">millones</div></div>'+
+    '<div class="balancehero'+(money!=null&&money<0?" neg":"")+'"><div class="bk">💶 Dinero en caja</div>'+
+    '<div class="bv">'+(money!=null?fmtM(money)+"€":"Sin dato")+'</div>'+
+    '<div class="bs">'+(money!=null?"Saldo exacto: <b>"+money.toLocaleString("es-ES")+" €</b>"+(money<0?" · en negativo: vende antes de la jornada":" · para pujar y clausular"):"No llegó el saldo de la API: pulsa actualizar en ajustes")+"</div></div>"+
+    '<div class="sumgrid" style="grid-template-columns:repeat(3,minmax(0,1fr))">'+
     '<div class="sum"><div class="k">Equipo</div><div class="v'+(teamValue>=100000000?" long":"")+'">'+fmtMshort(teamValue||null)+'</div><div class="s '+cls(teamHoy)+'">'+(anyHoy?arrow(teamHoy)+fmtDelta(teamHoy).replace("+",""):"sin tendencia")+"</div></div>"+
     '<div class="sum"><div class="k">'+(lw?"J"+lw.week:"Puntos")+'</div><div class="v">'+(lw?lw.points:(me&&me.points!=null?me.points:"—"))+'</div><div class="s">puntos</div></div>'+
     '<div class="sum"><div class="k">Liga</div><div class="v">'+(me?me.pos+".º":"—")+'</div><div class="s">'+(gap!=null?"a "+gap+" del 1.º":me?"líder":"sin dato")+"</div></div>"+
@@ -2773,8 +3621,8 @@ function panelInicio(data){
     '<h2 class="sec">Subidas de hoy</h2>'+rowsHTML(suben)+
     '<h2 class="sec">Bajadas de hoy</h2>'+rowsHTML(bajan)+
     '<h2 class="sec">Próxima jornada</h2>'+
-    (fix.length?'<div class="rows">'+fix.map(function(f){
-      return '<div class="fix"><span class="tname">'+esc(f.home)+'</span><span class="vs">VS</span><span class="tname">'+esc(f.away)+
+    (fix.length?'<div class="rows">'+fix.slice(0,10).map(function(f){
+      return '<div class="fix"><span class="tname">'+crestHTML(f.home,f.homeImage)+esc(f.home)+'</span><span class="vs">VS</span><span class="tname">'+crestHTML(f.away,f.awayImage)+esc(f.away)+
         '</span><span class="when">'+esc(dateMatch(f.date))+"</span></div>"}).join("")+"</div>"
       :'<div class="emptybox"><b>Sin calendario</b>La API cargada no trae partidos de esta jornada.</div>')+
     '<p class="swipehint">Desliza ⇄ o usa los botones de abajo</p>';
@@ -2783,7 +3631,8 @@ function panelPlantilla(data){
   if(!hasData())return '<h2 class="sec">Mi plantilla</h2>'+emptyPanel("Sin plantilla","Conecta tu cuenta y tu plantilla saldrá aquí en cartas.");
   var groups=[["POR","Porteros"],["DEF","Defensas"],["MED","Centrocampistas"],["DEL","Delanteros"]];
   var total=data.squad.reduce(function(s,p){return s+(p.value||0)},0);
-  var h='<h2 class="sec">Mi plantilla <span class="hint">'+data.squad.length+" jugadores · "+fmtM(total)+"</span></h2>";
+  var h='<h2 class="sec">Mi plantilla <span class="hint">'+data.squad.length+" jugadores · "+fmtM(total)+"</span></h2>"+
+    '<div class="balancehero'+(myMoney()!=null&&myMoney()<0?" neg":"")+'" style="padding:12px 16px 10px"><div class="bk">💶 Dinero en caja</div><div class="bv" style="font-size:clamp(34px,10vw,44px)">'+(myMoney()!=null?fmtM(myMoney())+"€":"Sin dato")+"</div></div>";
   groups.forEach(function(g){
     var list=data.squad.filter(function(p){return p.pos===g[0]})
       .sort(function(a,b){return (b.value||0)-(a.value||0)});
@@ -2821,7 +3670,8 @@ function panelMercado(data){
   var mios=data.market.filter(function(p){return p.mine});
   var money=myMoney();
   var sell=data.squad.filter(function(p){return p.verdict&&/^VENDER/.test(p.verdict.accion)})[0];
-  var h='<h2 class="sec">Mercado <span class="hint">'+esc(marketCloseHint())+"</span></h2>";
+  var h='<h2 class="sec">Mercado <span class="hint">'+esc(marketCloseHint())+"</span></h2>"+
+    '<div class="balancehero'+(money!=null&&money<0?" neg":"")+'" style="padding:12px 16px 10px"><div class="bk">💶 Tu dinero para pujar</div><div class="bv" style="font-size:clamp(34px,10vw,44px)">'+(money!=null?fmtM(money)+"€":"Sin dato")+'</div><div class="bs">'+(money!=null?"Saldo exacto: <b>"+money.toLocaleString("es-ES")+" €</b>":"No llegó el saldo de la API")+"</div></div>";
   if(buy){
     h+='<div class="hoy" style="margin-bottom:14px"><div class="tag">⚡ RECOMENDADO DE HOY</div>'+
       '<button class="act" data-player="'+esc(buy.key)+'" style="border:0">'+imgHTML(buy)+
@@ -2863,8 +3713,8 @@ function panelLiga(data){
   var wk=weekNumber();
   var h='<h2 class="sec">Clasificación <span class="hint">'+(wk?"jornada "+wk:"")+'</span></h2><div class="rows">'+
     rows.map(function(r){
-      var inner='<span class="rk">'+r.pos+'</span><span class="nm">'+esc(r.manager||r.team)+
-        "<small>"+esc(r.team)+(r.value!=null?" · valor "+fmtM(r.value):"")+"</small></span>"+
+      var inner='<span class="rk">'+r.pos+'</span><span class="crest-fallback" aria-hidden="true">'+esc(initials(r.team))+'</span><span class="nm">'+esc(r.manager||r.team)+
+        "<small>"+esc(r.team)+(r.value!=null?" · valor "+fmtM(r.value):"")+(r.money!=null?" · 💶 "+fmtM(r.money):"")+"</small></span>"+
         '<span class="pt">'+(r.points!=null?r.points.toLocaleString("es-ES"):"—")+"</span>";
       return r.tid&&!r.me
         ? '<button class="lrow" data-rival="'+esc(r.tid)+'" data-rival-name="'+esc(r.team)+'">'+inner+"</button>"
@@ -2885,13 +3735,19 @@ function panelLiga(data){
       (xi?" Tu mejor once ("+esc(xi.formation)+") proyecta <b>"+fmtNum(xi.total)+" puntos</b>.":"")+"</p>";
   else if(xi)h+='<p class="undertxt">Tu mejor once ('+esc(xi.formation)+") proyecta <b>"+fmtNum(xi.total)+" puntos</b>.</p>";
   var act=[];
-  try{act=(state.activity||[]).slice(0,8)}catch(e){}
+  try{act=sortedActivity().slice(0,20)}catch(e){}
+  h+='<h2 class="sec">Actividad reciente</h2>';
   if(act.length){
-    h+='<h2 class="sec">Actividad reciente</h2><div class="rows">'+act.map(function(a){
-      if(typeof a==="string")return '<div class="fix"><span class="tname">'+esc(a)+"</span></div>";
-      return '<div class="fix"><span class="tname">'+esc(pick(a,["description","text","type","action"])||"Actividad")+
-        '</span><span class="when">'+esc(dateMatch(pick(a,["date","createdAt","timestamp"])))+"</span></div>";
-    }).join("")+"</div>";
+    h+='<div class="rows">'+act.map(function(a){
+      var info=activityInfo(a);
+      return '<div class="fix actrow"><span class="aic" aria-hidden="true">'+esc(info.icon)+'</span>'+
+        '<span class="atx"><span class="t1">'+esc(info.title)+'</span>'+
+        (info.sub?'<span class="t2">'+esc(info.sub)+'</span>':"")+'</span>'+
+        '<span class="when">'+esc(info.date?dateMatch(info.date):"")+"</span></div>";
+    }).join("")+"</div>"+
+    '<p class="undertxt">Fichajes, ventas, cláusulas y premios de tu liga, lo último primero.</p>';
+  }else{
+    h+='<div class="emptybox"><b>Sin actividad todavía</b>Cuando alguien fiche, venda o pague una cláusula en tu liga, saldrá aquí.</div>';
   }
   return h;
 }
@@ -3057,23 +3913,23 @@ function calendarioHTML(p){
   var ff=FF(),matches=ff?ff.nextMatches(p):[];
   if(!matches.length)
     return '<h2 class="sec">Próximos partidos</h2><div class="emptybox"><b>Sin partido cargado</b>'+
-      "No sale "+esc(p.team||"su equipo")+" en el calendario de la jornada actual; rival y fecha, sin dato.</div>"+
+      "No sale "+esc(p.team||"su equipo")+" en el calendario cargado; rival y fecha, sin dato.</div>"+
       '<p class="undertxt">Esperados: <b>'+fmtNum(p.esperado)+" puntos</b>. Probabilidad de titular: <b>"+
       (p.titular!=null?p.titular+" %":"sin dato")+"</b>.</p>";
   var difTxt=["","fácil","normal","muy difícil"];
   return '<h2 class="sec">Próximos partidos</h2><div class="rows">'+
-    matches.map(function(m){
+    matches.slice(0,5).map(function(m){
       var rd=rivalDifficulty(p,m),dif=rd?rd.dif:2;
       var dots='<span class="diff">'+[1,2,3].map(function(i){
         return '<i class="'+(i<=dif?"on"+dif:"")+'"></i>'}).join("")+"</span>";
-      return '<div class="fix"><span class="tname">'+esc(p.team)+'</span><span class="vs">VS</span><span class="tname">'+
-        esc(m.rival)+dots+'</span><span class="when">'+esc(dateMatch(m.date))+"<br>"+
+      return '<div class="fix"><span class="tname">'+crestHTML(m.home?p.team:m.rival,m.home?m.teamImage:m.rivalImage)+esc(m.home?p.team:m.rival)+'</span><span class="vs">VS</span><span class="tname">'+
+        crestHTML(m.home?m.rival:p.team,m.home?m.rivalImage:m.teamImage)+esc(m.home?m.rival:p.team)+dots+'</span><span class="when">'+esc((m.week?"J"+m.week+" · ":"")+dateMatch(m.date))+"<br>"+
         '<span class="'+(dif===3?"dn":dif===1?"up":"am")+'">'+
         esc(rd&&rd.diff?(rd.rank?rd.rank+".º · ":"")+rd.diff:difTxt[dif])+"</span></span></div>";
     }).join("")+"</div>"+
     '<p class="undertxt">Esperados'+(weekNumber()?" en la J"+weekNumber():"")+": <b>"+fmtNum(p.esperado)+
     " puntos</b> contra "+esc(matches[0].rival)+". Probabilidad de titular: <b>"+
-    (p.titular!=null?p.titular+" %":"sin dato")+"</b>. El calendario cargado solo trae la jornada actual.</p>";
+    (p.titular!=null?p.titular+" %":"sin dato")+"</b>.</p>";
 }
 function masHTML(p){
   var weeks=weekPointsOf(p),jugadas=weeks.filter(function(x){return x.points!=null}).length;
@@ -3144,7 +4000,7 @@ function renderProfile(keepScroll){
     '<div class="pf-top"><span class="pf-card">'+imgHTML(p)+"</span>"+
     '<div style="min-width:0"><div class="pf-name">'+esc(p.name)+"</div>"+
     '<div class="pf-sub"><span class="pos '+p.pos+'">'+p.pos+"</span>"+esc(p.position||"Posición sin dato")+
-    (p.team?" · <b>"+esc(p.team)+"</b>":"")+"</div>"+
+    (p.team?" · "+crestHTML(p.team,p.teamImage)+"<b>"+esc(p.team)+"</b>":"")+"</div>"+
     '<span class="titular">'+(p.titular!=null?p.titular+" % de ser titular":"Titularidad sin dato")+"</span></div></div>"+
     '<div class="pf-actions">'+
     '<button data-follow="seguir" class="'+(st==="seguir"?"sel":"")+'">☆ Seguir</button>'+
@@ -3161,7 +4017,7 @@ function renderProfile(keepScroll){
     '<div class="stat"><div class="k">INTERÉS</div><div class="v" style="font-size:0;padding:12px 0">'+barsHTML(p.interes.level)+
       '</div><div class="s">'+esc(p.interes.label)+"</div></div>"+
     '<div class="stat"><div class="k">VS</div>'+
-      (match?'<div class="vs-team">'+esc(match.rival)+'</div><div class="s '+(rd&&rd.dif===3?"dn":rd&&rd.dif===1?"up":"")+'" style="color:inherit">'+
+      (match?'<div class="vs-team">'+crestHTML(match.rival,match.rivalImage,true)+esc(match.rival)+'</div><div class="s '+(rd&&rd.dif===3?"dn":rd&&rd.dif===1?"up":"")+'" style="color:inherit">'+
         esc(rd&&rd.diff?(rd.rank?rd.rank+".º · ":"")+rd.diff:"dificultad sin dato")+
         '</div><div class="s mut">'+esc(dateMatch(match.date))+"</div>"
         :'<div class="vs-team">—</div><div class="s mut">rival sin dato en el calendario cargado</div>')+
@@ -3228,15 +4084,9 @@ pfScroll.addEventListener("click",function(e){
   if(!cur)return;
   var p=cur.p;
   if(e.target.closest("#btnAskExpert")){
-    var name=p.name;closeProfile();openSettings();
-    setTimeout(function(){
-      var input=document.getElementById("expertChatInput");
-      if(!input)return;
-      input.value="¿Qué hago con "+name+"?";
-      input.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true}));
-      var card=document.getElementById("expertChatCard");
-      if(card)card.scrollIntoView({behavior:"smooth",block:"start"});
-    },80);
+    var name=p.name;closeProfile();
+    goPanel("luna");
+    setTimeout(function(){submitLunaChat("¿Qué hago con "+name+"?")},120);
     return;
   }
   var f=e.target.closest("[data-follow]");
@@ -3281,6 +4131,9 @@ function closeSettings(){
 $("#btnSettings").addEventListener("click",function(){openSettings(false)});
 $("#setBack").addEventListener("click",closeSettings);
 document.addEventListener("click",function(e){
+  if(e.target.closest("[data-plan-luna]")){goPanel("luna");
+    setTimeout(function(){submitLunaChat("Hazme el plan de hoy completo: qué comprar, qué vender, cláusulas que se abren, si toca hacer dinero o nada, y el mejor once. Revisa el plan del script y corrígelo si hace falta.")},120);
+    return}
   if(e.target.closest("[data-open-settings]")){openSettings(false);return}
   var row=e.target.closest("[data-player]");
   if(row&&!profileEl.contains(row)&&!settingsEl.contains(row)){openByKey(row.dataset.player);return}
@@ -3298,7 +4151,7 @@ function loadRival(teamId,name){
       .then(function(d){cache[key]=d;return d});
   promise.then(function(d){
     if(!rivalState||rivalState.teamId!==String(teamId))return;
-    var rows=squadOf(d).map(function(entry){var p=playerOf(entry);p.key=norm(p.name);return enrich(p,lastAll)});
+    var rows=squadOf(d).map(function(entry){var p=playerOf(entry);p.key=norm(p.name);return enrich(p,lastAll)}).filter(function(p){return !p.isCoach&&p.position!=="Entrenador"});
     rows.forEach(function(p){p.key=p.key||norm(p.name);
       if(!lastPlayers.some(function(x){return x.key===p.key}))lastPlayers.push(p)});
     rivalState={teamId:String(teamId),name:name||teamId,loading:false,rows:rows,error:null};
@@ -3310,21 +4163,221 @@ function loadRival(teamId,name){
     renderAll(true);
   });
 }
-/* el experto (tarjetas inyectadas en #dataGrid) vive en ajustes */
+/* el análisis experto vive en ajustes; el chatbot tiene sección propia (Luna) */
 function adoptExpert(){
   var slot=$("#expertSlot");if(!slot)return;
-  ["expertCard","expertChatCard"].forEach(function(id){
-    var n=document.getElementById(id);
-    if(n&&n.parentNode!==slot)slot.appendChild(n);
+  var card=document.getElementById("expertCard");
+  if(card&&card.parentNode!==slot)slot.appendChild(card);
+  var chat=document.getElementById("expertChatCard");
+  if(chat&&chat.parentNode)chat.parentNode.removeChild(chat);
+}
+function goPanel(id){
+  var i=PANELS.findIndex(function(p){return p.id===id});
+  if(i<0)return;
+  closeProfile();
+  pager.scrollTo({left:i*pager.clientWidth,behavior:"smooth"});
+}
+
+
+/* ---------- sección Luna: chatbot IA (buzón cifrado) + experto local ----------
+   Canal seguro sin clave expuesta: la app cifra {pregunta+contexto} con un
+   código Luna de 16 caracteres que solo conocen Álvaro y Luna (PBKDF2+AES-GCM,
+   mismo esquema que la sincronización) y lo sube a Supabase Storage. Luna lo
+   lee con luna-bridge.mjs, responde y sube la respuesta cifrada con el mismo
+   código; la app la descarga y la muestra. En el código público no hay ninguna
+   clave de IA ni token: la publishable key de Supabase ya es pública y el
+   contenido va cifrado. El experto local responde al instante mientras tanto. */
+var LUNA_CODE_KEY="fantasy_alvaro_luna_code";
+var LUNA_CHAT_KEY="fantasy_alvaro_luna_chat";
+var LUNA_PENDING_KEY="fantasy_alvaro_luna_pending";
+var lunaBuilt=false,lunaPollTimer=null,lunaData=null;
+function lunaCode(){
+  var code=null;
+  try{code=storeGet(LUNA_CODE_KEY)}catch(e){}
+  if(!code||code.length<16){
+    var alpha="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",rnd=new Uint8Array(16);
+    crypto.getRandomValues(rnd);
+    code=[].map.call(rnd,function(x){return alpha[x%32]}).join("");
+    try{storeSet(LUNA_CODE_KEY,code)}catch(e){}
+  }
+  return code;
+}
+function lunaCodeFmt(c){return c.replace(/(.{4})(?=.)/g,"$1-")}
+function lunaMsgs(){
+  try{return JSON.parse(localStorage.getItem(LUNA_CHAT_KEY)||"[]")}catch(e){return[]}
+}
+function lunaSaveMsgs(msgs){
+  try{localStorage.setItem(LUNA_CHAT_KEY,JSON.stringify(msgs.slice(-40)))}catch(e){}
+}
+function lunaAddMsg(who,text){
+  var msgs=lunaMsgs();msgs.push({who:who,text:String(text),at:Date.now()});lunaSaveMsgs(msgs);
+  var log=document.getElementById("lunaLog");
+  if(log){log.appendChild(lunaBubble(who,text));lunaScrollEnd();}
+}
+function lunaBubble(who,text){
+  var d=document.createElement("div");
+  d.className="bubble "+(who==="me"?"me":who==="luna"?"luna":"local");
+  var w=document.createElement("span");w.className="who";
+  w.textContent=who==="me"?"Tú":who==="luna"?"Luna 🌙":"Experto local · al instante";
+  d.appendChild(w);
+  String(text).split(/\n+/).forEach(function(line){
+    if(!line.trim())return;
+    var par=document.createElement("p");par.textContent=line;d.appendChild(par);
   });
+  return d;
+}
+function lunaScrollEnd(){
+  var panel=document.getElementById("panel-luna");
+  if(panel)requestAnimationFrame(function(){panel.scrollTop=panel.scrollHeight});
+}
+function lunaStatus(txt){
+  var el=document.getElementById("lunaStatus");
+  if(el)el.textContent=txt||"";
+}
+function lunaContext(data,question){
+  function slim(p){
+    return {nombre:p.name,pos:p.pos||p.position,equipo:p.team,valor:p.value,
+      hoy:p.hoy,semana7d:p.semana,media:p.media!=null?Math.round(p.media*100)/100:null,
+      esperados:p.esperado!=null?Math.round(p.esperado*10)/10:null,titularPct:p.titular,
+      puntos:p.points,veredicto:p.verdict?p.verdict.accion:null,
+      salida:p.salePrice!=null?p.salePrice:null,puja:p.bid!=null?p.bid:null,
+      clausula:p.clause!=null?p.clause:null,enMercado:!!p.inMarket};
+  }
+  var act=[];
+  try{
+    act=(state.activity||[]).slice(0,8).map(function(a){
+      var info=activityInfo(a);return info?info.title:null;
+    }).filter(Boolean);
+  }catch(e){}
+  var rows=[];try{rows=standingRows()}catch(e){}
+  return {
+    pregunta:question,fecha:new Date().toISOString(),demo:isDemo(),
+    jornada:weekNumber(),dinero:myMoney(),
+    plantilla:data.squad.map(slim),
+    mercado:data.market.filter(function(p){return !p.mine}).slice(0,14).map(slim),
+    proximosPartidos:fixtures().slice(0,10),
+    clasificacion:rows.map(function(r){return {pos:r.pos,equipo:r.team,manager:r.manager,puntos:r.points,dinero:r.money,soyYo:r.me}}),
+    actividadReciente:act,
+    plan:(function(){try{return planContext(buildPlan(data))}catch(e){return null}})(),
+    nota:"Contexto de Fantasy Álvaro (solo lectura). Responde en español, breve y directo, con veredicto claro y razones con los números del contexto. Sin inventar datos que no estén aquí."
+  };
+}
+function ensureLunaPanel(data){
+  lunaData=data;
+  var panel=document.getElementById("panel-luna");
+  if(!panel||lunaBuilt)return;
+  lunaBuilt=true;
+  var code=lunaCode();
+  panel.innerHTML=
+    '<h2 class="sec">Pregunta a Luna 🌙 <span class="hint">IA con tu contexto</span></h2>'+
+    '<div class="lunacard"><div class="lt">Luna responde con tu plantilla y tu mercado</div>'+
+    '<div class="ls">Tu pregunta y el contexto de tu liga se envían <b>cifrados</b> con tu código Luna (sin claves en la app, sin tu token). El experto local te responde al instante y la respuesta de Luna llega aquí en cuanto la conteste.</div>'+
+    '<div class="lcode">Código para Luna: '+esc(lunaCodeFmt(code))+'</div>'+
+    '<button type="button" id="btnCopyLunaCode">Copiar código para pasárselo a Luna</button></div>'+
+    '<div class="chips" id="lunaChips"></div>'+
+    '<div class="chatlog" id="lunaLog"></div>'+
+    '<p class="chatstatus" id="lunaStatus" role="status" aria-live="polite"></p>'+
+    '<div class="composer"><input id="lunaInput" autocomplete="off" placeholder="Ej.: ¿vendo a…? ¿a quién pujo hoy?" aria-label="Pregunta a Luna">'+
+    '<button type="button" id="btnLunaSend">Enviar</button></div>'+
+    '<p class="swipehint">Desliza ⇄ o usa los botones de abajo</p>';
+  var log=document.getElementById("lunaLog");
+  var msgs=lunaMsgs();
+  if(!msgs.length){
+    log.appendChild(lunaBubble("luna","Pregúntame lo que quieras de tu Fantasy: vender hoy o mañana, a quién pujar, mejor once, chollos… Te respondo con tus datos reales."));
+  }else msgs.forEach(function(m){log.appendChild(lunaBubble(m.who,m.text))});
+  var chips=document.getElementById("lunaChips");
+  ["Plan de hoy","Qué hago hoy","Mejor once","Chollos","¿Quién sube?","¿Quién baja?"].forEach(function(txt){
+    var b=document.createElement("button");b.type="button";b.textContent=txt;
+    b.addEventListener("click",function(){submitLunaChat(txt)});
+    chips.appendChild(b);
+  });
+  var input=document.getElementById("lunaInput");
+  document.getElementById("btnLunaSend").addEventListener("click",function(){
+    var v=input.value;input.value="";submitLunaChat(v);
+  });
+  input.addEventListener("keydown",function(e){
+    if(e.key==="Enter"){var v=input.value;input.value="";submitLunaChat(v)}
+  });
+  document.getElementById("btnCopyLunaCode").addEventListener("click",function(){
+    var txt="Mi código Luna de Fantasy Álvaro: "+lunaCodeFmt(code);
+    function done(){toast("Código copiado: pásaselo a Luna una vez")}
+    if(navigator.clipboard&&navigator.clipboard.writeText)
+      navigator.clipboard.writeText(txt).then(done,function(){toast(txt)});
+    else toast(txt);
+  });
+  /* si quedó una pregunta esperando respuesta, seguir comprobando */
+  var pending=null;
+  try{pending=JSON.parse(localStorage.getItem(LUNA_PENDING_KEY)||"null")}catch(e){}
+  if(pending&&pending.id&&Date.now()-pending.at<24*3600*1000){
+    lunaStatus("Esperando la respuesta de Luna a tu última pregunta…");
+    lunaPollAnswer(pending.id);
+  }
+}
+function submitLunaChat(text){
+  text=String(text||"").trim();
+  if(!text)return;
+  ensureLunaPanel(lunaData||collect());
+  lunaAddMsg("me",text);
+  var data=lunaData||collect();
+  /* 1) experto local al instante */
+  try{
+    if(/plan de hoy|plan completo/i.test(text)){
+      var pl=buildPlan(data);
+      lunaAddMsg("local",pl.headline+". "+pl.sub+"\n"+
+        pl.actions.map(function(a){return "• "+a.kind+": "+a.title}).join("\n"));
+    }
+    var ff=FF();
+    if(ff&&ff.ask&&!/plan de hoy|plan completo/i.test(text)){
+      var ans=ff.ask(text,data.all);
+      if(ans&&ans.lines&&ans.lines.length)lunaAddMsg("local",ans.lines.join("\n"));
+    }
+  }catch(e){}
+  /* 2) pregunta cifrada a Luna */
+  if(typeof pairUpload!=="function"||!crypto.subtle){
+    lunaStatus("Sin canal cifrado en este dispositivo (falta HTTPS): te queda la respuesta local.");
+    return;
+  }
+  var id="q"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  var payload={id:id,at:Date.now(),contexto:lunaContext(data,text)};
+  lunaStatus("Enviando tu pregunta a Luna cifrada…");
+  pairUpload(lunaCode(),payload,"luna").then(function(){
+    try{localStorage.setItem(LUNA_PENDING_KEY,JSON.stringify({id:id,at:Date.now()}))}catch(e){}
+    lunaStatus("Pregunta enviada a Luna 🌙 Esperando su respuesta aquí…");
+    lunaPollAnswer(id);
+  }).catch(function(e){
+    lunaStatus("No se pudo enviar a Luna ("+(e&&e.message?e.message:"sin conexión")+"). La respuesta local de arriba vale mientras tanto.");
+  });
+}
+function lunaPollAnswer(id){
+  clearInterval(lunaPollTimer);
+  var tries=0;
+  function check(){
+    tries++;
+    if(tries>150){clearInterval(lunaPollTimer);
+      lunaStatus("Luna aún no ha contestado. Su respuesta aparecerá aquí al abrir la app o al preguntar otra vez.");
+      return;}
+    pairDownload(lunaCode(),"luna-a").then(function(ans){
+      if(ans&&ans.id===id&&ans.texto){
+        clearInterval(lunaPollTimer);
+        try{localStorage.removeItem(LUNA_PENDING_KEY)}catch(e){}
+        lunaAddMsg("luna",ans.texto);
+        lunaStatus("");
+        toast("Luna ha respondido 🌙");
+      }
+    }).catch(function(){});
+  }
+  check();
+  lunaPollTimer=setInterval(check,6000);
 }
 
 /* ---------- pager / bnav / dots (demo) ---------- */
 var PANELS=[
   {id:"inicio",label:"Inicio",icon:'<path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/>'},
+  {id:"plan",label:"Plan",icon:'<path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h4"/>'},
   {id:"plantilla",label:"Plantilla",icon:'<circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 15.2c2.3.2 3.9 1.9 4.4 4.8"/>'},
   {id:"mercado",label:"Mercado",icon:'<path d="M4 5h2l2.4 11.2A2 2 0 0 0 10.4 18h7.9a2 2 0 0 0 2-1.6L22 8H7"/><circle cx="10.5" cy="21" r="1.4"/><circle cx="18" cy="21" r="1.4"/>'},
-  {id:"liga",label:"Liga",icon:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a1 1 0 0 0-1 1c0 2.2 1.8 4 4 4M17 6h3a1 1 0 0 1 1 1c0 2.2-1.8 4-4 4"/>'}
+  {id:"liga",label:"Liga",icon:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a1 1 0 0 0-1 1c0 2.2 1.8 4 4 4M17 6h3a1 1 0 0 1 1 1c0 2.2-1.8 4-4 4"/>'},
+  {id:"luna",label:"Luna",icon:'<path d="M20 13.5A8.5 8.5 0 1 1 10.5 4a7 7 0 0 0 9.5 9.5z"/>'}
 ];
 var pager=$("#pager"),bnav=$("#bnav"),dots=$("#dots"),current=0;
 function buildNav(marketCount){
@@ -3348,7 +4401,7 @@ var rafPending=false;
 pager.addEventListener("scroll",function(){
   if(rafPending)return;rafPending=true;
   requestAnimationFrame(function(){rafPending=false;
-    if(pager.clientWidth)setCurrent(Math.max(0,Math.min(3,Math.round(pager.scrollLeft/pager.clientWidth))))});
+    if(pager.clientWidth)setCurrent(Math.max(0,Math.min(PANELS.length-1,Math.round(pager.scrollLeft/pager.clientWidth))))});
 },{passive:true});
 bnav.addEventListener("click",function(e){
   var b=e.target.closest("[data-go]");if(!b)return;
@@ -3359,7 +4412,7 @@ document.addEventListener("keydown",function(e){
   if(profileEl.classList.contains("open")){if(e.key==="Escape")closeProfile();return}
   if(settingsEl.classList.contains("open")){if(e.key==="Escape")closeSettings();return}
   if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement&&document.activeElement.tagName||""))return;
-  if(e.key==="ArrowRight"&&current<3)pager.scrollTo({left:(current+1)*pager.clientWidth,behavior:"smooth"});
+  if(e.key==="ArrowRight"&&current<PANELS.length-1)pager.scrollTo({left:(current+1)*pager.clientWidth,behavior:"smooth"});
   if(e.key==="ArrowLeft"&&current>0)pager.scrollTo({left:(current-1)*pager.clientWidth,behavior:"smooth"});
 });
 var resizeTimer=null;
@@ -3393,9 +4446,11 @@ function renderAll(keepScroll){
   var data=collect();
   renderTopbar(data);
   $("#panel-inicio").innerHTML=panelInicio(data);
+  $("#panel-plan").innerHTML=panelPlan(data);
   $("#panel-plantilla").innerHTML=panelPlantilla(data);
   $("#panel-mercado").innerHTML=panelMercado(data);
   $("#panel-liga").innerHTML=panelLiga(data);
+  ensureLunaPanel(data);
   buildNav(data.market.length);
   if(keepScroll)PANELS.forEach(function(p){var el=document.getElementById("panel-"+p.id);
     if(el)el.scrollTop=scrolls[p.id]||0});
