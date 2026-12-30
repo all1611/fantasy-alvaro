@@ -867,7 +867,7 @@ section[id],#dataGrid{scroll-margin-top:18px}
   padding:4px 14px;font-weight:800;font-size:.9rem}
 .pp-range button.is-on{background:#2a3648;color:#fff}
 .pp-chartbox{background:var(--pp-card);border:1px solid var(--pp-bd);border-radius:20px;padding:14px 14px 10px}
-.pp-chartbox svg{width:100%;height:auto;display:block}
+.pp-chartbox svg{width:100%;height:auto;min-height:170px;display:block;background:rgba(255,255,255,.02);border-radius:12px}
 .pp-change{margin:8px 2px 0;font-size:.98rem;color:#c6d2e0}
 .pp-change b{font-weight:900}
 .pp-src{color:var(--pp-mut);font-size:.86rem;margin:6px 2px 0}
@@ -1160,7 +1160,7 @@ const WORKER_CODE=[
 "const POLICY='B2C_1A_5ULAIP_PARAMETRIZED_SIGNIN';",
 "const API='https://fantasy-api.llt-services.com';",
 "const TOKEN_URL='https://login.laliga.es/laligadspprob2c.onmicrosoft.com/oauth2/v2.0/token';",
-"const API_PATH=/^\\/api\\/(?:v4\\/user\\/me|v1\\/competition\\/1\\/(?:leagues|players|week\\/current|calendar|leagues\\/[A-Za-z0-9_-]+\\/(?:standing|teams|activity\\/0|teams\\/[A-Za-z0-9_-]+)|league\\/[A-Za-z0-9_-]+\\/(?:market|market\\/history|playerTeam\\/[A-Za-z0-9_-]+\\/offer)|teams\\/[A-Za-z0-9_-]+\\/(?:money|lineup)))$/;",
+"const API_PATH=/^\\/api\\/(?:v4\\/user\\/me|v1\\/competition\\/1\\/(?:leagues|players|week\\/current|calendar|leagues\\/[A-Za-z0-9_-]+\\/(?:standing|teams|activity\\/0|teams\\/[A-Za-z0-9_-]+)|league\\/[A-Za-z0-9_-]+\\/(?:market|market\\/history|playerTeam\\/[A-Za-z0-9_-]+\\/offer)|teams\\/[A-Za-z0-9_-]+\\/(?:money|lineup)|player\\/[A-Za-z0-9_-]+\\/market-value))$/;",
 "function cors(req){const o=req.headers.get('Origin')||'';const ok=o===ALLOWED_ORIGIN;",
 " return {'Access-Control-Allow-Origin':ok?o:'null','Access-Control-Allow-Methods':'GET,POST,OPTIONS',",
 " 'Access-Control-Allow-Headers':'Authorization,Content-Type,x-lang','Access-Control-Max-Age':'86400','Vary':'Origin'};}",
@@ -1372,6 +1372,7 @@ function playerOf(entry){
   let trend=pick(pm,["valueTrend","trend","marketValueTrend"])??pick(entry,["valueTrend","trend"]);
   if(isObj(trend))trend=pick(trend,["amount","value","trend"]);
   return{
+    id:mid!=null?String(mid):null,
     name:pick(pm,["nickname","name","shortName","fullName"])??pick(entry,["nickname","name","playerName","shortName"]),
     position:positionName(posRaw),
     team:nameOf(pm.team)??pick(pm,["teamName","club"])??nameOf(entry.team)??pick(entry,["teamName","club"]),
@@ -1427,7 +1428,7 @@ const __nativeHttpPending={};let __nativeHttpSeq=0;
 window.__nativeHttp=(id,status,headersJson,body)=>{
   const pend=__nativeHttpPending[id];if(!pend)return;delete __nativeHttpPending[id];
   let hdrs={};try{hdrs=JSON.parse(headersJson||"{}");}catch(e){}
-  pend.resolve({ok:status>=200&&status<300,status,headers:{get:n=>{const k=Object.keys(hdrs).find(x=>x.toLowerCase()===String(n).toLowerCase());return k?hdrs[k]:null;}},text:async()=>body||""});
+  pend.resolve({ok:status>=200&&status<300,status,headers:{get:n=>{const k=Object.keys(hdrs).find(x=>x.toLowerCase()===String(n).toLowerCase());return k?hdrs[k]:null;}},text:async()=>body||"",json:async()=>JSON.parse(body||"null")});
 };
 function nativeFetch(url,opts){
   return new Promise((resolve,reject)=>{
@@ -1438,7 +1439,12 @@ function nativeFetch(url,opts){
   });
 }
 async function fetchWithTimeout(url,opts){
-  if(window.AndroidBridge&&window.AndroidBridge.http)return nativeFetch(url,opts);
+  // El puente nativo solo permite LaLiga (allowlist en MainActivity): si se
+  // usa para Supabase devuelve status 0 y el código móvil->web nunca sube.
+  // Supabase Storage tiene CORS abierto, así que va por fetch normal.
+  let host="";try{host=new URL(url).hostname;}catch(e){}
+  if(window.AndroidBridge&&window.AndroidBridge.http&&
+     (host==="fantasy-api.llt-services.com"||host==="login.laliga.es"))return nativeFetch(url,opts);
   if(typeof AbortController==="undefined")return fetch(url,opts);
   const ctrl=new AbortController();
   const timer=setTimeout(()=>ctrl.abort(),20000);
@@ -1605,7 +1611,8 @@ async function pairUpload(code,payload){
     method:"POST",
     headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json","x-upsert":"true"},
     body:JSON.stringify({v:1,salt:b64(salt.buffer),iv:b64(iv.buffer),ct:b64(ct)})});
-  if(!res.ok)throw new Error("No se pudo subir el código ("+res.status+"). Revisa la conexión e inténtalo otra vez.");
+  if(!res.ok){let det="";try{det=(await res.text()).slice(0,140);}catch(e){}
+    throw new Error("No se pudo subir el código ("+(res.status||"sin respuesta")+"). "+(det||"Inténtalo otra vez en unos segundos."));}
 }
 async function pairDownload(code){
   const name=await pairObjectName(code);
@@ -2223,6 +2230,7 @@ if(IS_NATIVE){
   function enrich(p, entry, flags) {
     p = p || {};
     var out = {
+      id: p.id != null ? String(p.id) : (rawField(entry, ["playerMasterId", "playerId", "id"]) != null ? String(rawField(entry, ["playerMasterId", "playerId", "id"])) : null),
       name: p.name, position: p.position, team: p.team,
       image: p.image || null, teamImage: p.teamImage || null,
       value: num(p.value), points: num(p.points), trend: num(p.trend),
@@ -2259,7 +2267,7 @@ if(IS_NATIVE){
       if (!prev) { byKey[p.key] = p; order.push(p); return; }
       // Fusiona: plantilla manda en "mine", mercado en precio/puja, y se
       // rellena cualquier campo que falte con el de la otra fuente.
-      ["position", "team", "image", "teamImage", "value", "points", "trend", "avg", "lastPoints", "minutes",
+      ["id", "position", "team", "image", "teamImage", "value", "points", "trend", "avg", "lastPoints", "minutes",
        "matches", "starts", "status", "trendPct", "prevValue", "clause", "raw"].forEach(function (k) {
         if (prev[k] == null && p[k] != null) prev[k] = p[k];
       });
@@ -2298,6 +2306,71 @@ if(IS_NATIVE){
    *     historial real se construye solo con el uso.
    *  4. Serie derivada y ETIQUETADA como tal: ayer ≈ valor − tendencia. */
   var SNAP_KEY = "fantasy_alvaro_price_history_v1";
+  /* Historial REAL diario de LaLiga Fantasy: GET publico (sin sesion)
+     /api/v1/competition/1/player/{id}/market-value ->
+     [{lfpId, marketValue, date, bids}, ...] un punto por dia.
+     Sin CORS: en la app va por el puente nativo (host permitido) y en web
+     por el proxy propio si esta configurado; si no, se cae a las fuentes
+     locales etiquetadas. Cache diaria en localStorage (solo fecha/valor). */
+  var HIST_KEY = "fantasy_alvaro_mv_history_v1", histCache = {}, histPending = {};
+  function readHist() {
+    try { var j = JSON.parse(localStorage.getItem(HIST_KEY) || "{}"); return isObj(j) ? j : {}; }
+    catch (e) { return {}; }
+  }
+  function cachedHistory(p) {
+    if (!p || p.id == null) return null;
+    var id = String(p.id);
+    if (histCache[id]) return histCache[id];
+    var rec = readHist()[id];
+    if (rec && Array.isArray(rec.points) && rec.points.length >= 2) {
+      histCache[id] = { points: rec.points.map(function (x) { return { d: x[0], v: num(x[1]) }; })
+        .filter(function (x) { return x.v != null; }), source: "historial real de LaLiga Fantasy", day: rec.day };
+      return histCache[id];
+    }
+    return null;
+  }
+  function applyTrendFromSeries(p, series) {
+    if (!p || !series || !series.points || series.points.length < 2) return;
+    var pts = series.points, last = pts[pts.length - 1], prev = pts[pts.length - 2];
+    if (p.trend == null) p.trend = last.v - prev.v;
+    if (p.trendPct == null && prev.v) p.trendPct = (last.v - prev.v) / prev.v * 100;
+    if (p.value == null) p.value = last.v;
+  }
+  function fetchHistory(p) {
+    if (!p || p.id == null || gDemo()) return Promise.resolve(null);
+    var id = String(p.id), today = new Date().toISOString().slice(0, 10);
+    var cached = cachedHistory(p);
+    if (cached && cached.day === today) { applyTrendFromSeries(p, cached); return Promise.resolve(cached); }
+    if (histPending[id]) return histPending[id];
+    var path = "/v1/competition/1/player/" + encodeURIComponent(id) + "/market-value";
+    var url;
+    try { url = (typeof apiUrl === "function") ? apiUrl(path) : "https://fantasy-api.llt-services.com/api" + path + "?x-lang=es"; }
+    catch (e) { url = "https://fantasy-api.llt-services.com/api" + path + "?x-lang=es"; }
+    var fetcher = (typeof fetchWithTimeout === "function") ? fetchWithTimeout : fetch;
+    histPending[id] = fetcher(url, { method: "GET", headers: { "x-lang": "es" } })
+      .then(function (res) { if (!res.ok) throw new Error("historial " + res.status); return res.json(); })
+      .then(function (data) {
+        var arr = Array.isArray(data) ? data : (data && Array.isArray(data.data) ? data.data : []);
+        var pts = arr.map(function (x) {
+          return { d: x && x.date ? String(x.date).slice(0, 10) : null,
+                   v: num(x && (x.marketValue != null ? x.marketValue : x.value)) };
+        }).filter(function (x) { return x.d && x.v != null; })
+          .sort(function (a, b) { return a.d.localeCompare(b.d); });
+        if (pts.length < 2) throw new Error("historial vacio");
+        var series = { points: pts, source: "historial real de LaLiga Fantasy", day: today };
+        histCache[id] = series;
+        try {
+          var all = readHist();
+          all[id] = { day: today, points: pts.slice(-180).map(function (x) { return [x.d, x.v]; }) };
+          localStorage.setItem(HIST_KEY, JSON.stringify(all));
+        } catch (e) {}
+        applyTrendFromSeries(p, series);
+        return series;
+      })
+      .catch(function () { return cached || null; })
+      .then(function (r) { delete histPending[id]; return r; });
+    return histPending[id];
+  }
   function readSnaps() {
     try { var j = JSON.parse(localStorage.getItem(SNAP_KEY) || "{}"); return isObj(j) ? j : {}; }
     catch (e) { return {}; }
@@ -2332,6 +2405,8 @@ if(IS_NATIVE){
     return null;
   }
   function priceSeries(p) {
+    var real = cachedHistory(p);
+    if (real && real.points.length >= 2) { applyTrendFromSeries(p, real); return real; }
     var api = seriesFromApi(p);
     if (api) return api;
     var st = gState(), pts = [];
@@ -2785,6 +2860,11 @@ if(IS_NATIVE){
     clear(box);
     if (!p) { box.appendChild(el("p", "Carga tu liga (o el modo demo) y elige un jugador.", "mut")); return; }
     var v = verdict(p, players), xp = v.xp;
+    if (p.id != null && v.series.source !== "historial real de LaLiga Fantasy") {
+      fetchHistory(p).then(function (series) {
+        if (series && ui.selectedKey === p.key) renderDetail(p, collectPlayers());
+      });
+    }
     var head = el("div", null, "pface pface-lg");
     var faceFn = gFn("playerFaceEl", null);
     if (faceFn) head.appendChild(faceFn(p, true));
@@ -2953,6 +3033,7 @@ if(IS_NATIVE){
 
   var api = {
     collectPlayers: collectPlayers, priceSeries: priceSeries, sparklineSVG: sparklineSVG,
+    fetchHistory: fetchHistory,
     expectedPoints: expectedPoints, nextMatches: nextMatches, verdict: verdict,
     bestXI: bestXI, chollos: chollos, ask: ask, refresh: refreshAnalysis
   };
@@ -3180,6 +3261,7 @@ if(mq.matches)build();
     if (found) return found;
     var raw = p.raw || p;
     return {
+      id: p.id != null ? String(p.id) : (rawPick(raw, ["playerMasterId", "playerId", "id"]) != null ? String(rawPick(raw, ["playerMasterId", "playerId", "id"])) : null),
       name: p.name, position: p.position, team: p.team, image: p.image || null, teamImage: p.teamImage || null,
       value: num(p.value), points: num(p.points), trend: num(p.trend), raw: raw, key: key,
       mine: !!p.mine, inMarket: !!p.inMarket, freeMarket: !!p.freeMarket,
@@ -3363,13 +3445,26 @@ if(mq.matches)build();
           '<text x="' + (mx + 8).toFixed(1) + '" y="' + (top + 18) + '" fill="#c6d2e0" font-size="17" font-weight="700">7 días</text>';
     }
     var last = pts[pts.length - 1];
-    return '<svg viewBox="0 0 ' + w + " " + h + '" role="img" aria-label="Valor de mercado: de ' + esc(fmtM(vals[0])) +
-      " a " + esc(fmtM(last.v)) + '">' + area + mark7 +
+    var grid = [0, .25, .5, .75, 1].map(function (f) {
+      var gy = (top + f * (h - top - bottom)).toFixed(1);
+      return '<line x1="' + padX + '" x2="' + (w - padX) + '" y1="' + gy + '" y2="' + gy +
+        '" stroke="#93a3b5" stroke-width="1" stroke-dasharray="3 6" opacity="0.25"/>';
+    }).join("");
+    var single = pts.length === 1
+      ? '<line x1="' + padX + '" x2="' + (w - padX) + '" y1="' + y(last.v).toFixed(1) + '" y2="' + y(last.v).toFixed(1) +
+        '" stroke="' + color + '" stroke-width="4" stroke-dasharray="10 8" stroke-linecap="round"/>' +
+        '<text x="' + (w / 2) + '" y="' + (y(last.v) - 22).toFixed(1) + '" fill="#c6d2e0" font-size="19" font-weight="700" text-anchor="middle">solo valor actual</text>'
+      : "";
+    return '<svg viewBox="0 0 ' + w + " " + h + '" width="100%" height="300" preserveAspectRatio="none" role="img" aria-label="Valor de mercado: de ' + esc(fmtM(vals[0])) +
+      " a " + esc(fmtM(last.v)) + '">' + grid + area + mark7 + single +
       (pts.length > 1 ? '<polyline points="' + line + '" fill="none" stroke="' + color +
-        '" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>' : "") +
+        '" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' : "") +
+      '<circle cx="' + x(pts[0], 0).toFixed(1) + '" cy="' + y(pts[0].v).toFixed(1) +
+      '" r="7" fill="' + color + '" stroke="#05090f" stroke-width="3"/>' +
       '<circle cx="' + x(last, pts.length - 1).toFixed(1) + '" cy="' + y(last.v).toFixed(1) +
-      '" r="8" fill="' + color + '" stroke="#05090f" stroke-width="3"/>' +
-      '<text x="' + padX + '" y="22" fill="#c6d2e0" font-size="18" font-weight="700">' + esc(fmtM(Math.max.apply(null, vals))) + "</text>" +
+      '" r="9" fill="' + color + '" stroke="#05090f" stroke-width="3"/>' +
+      '<text x="' + padX + '" y="22" fill="#c6d2e0" font-size="19" font-weight="700">' + esc(fmtM(Math.max.apply(null, vals))) + "</text>" +
+      '<text x="' + (w - padX) + '" y="22" fill="' + color + '" font-size="19" font-weight="800" text-anchor="end">' + esc(fmtM(last.v)) + "</text>" +
       '<text x="' + padX + '" y="' + (h - 2) + '" fill="#93a3b5" font-size="16">mín ' +
       esc(fmtM(Math.min.apply(null, vals))) + "</text></svg>";
   }
@@ -3517,8 +3612,9 @@ if(mq.matches)build();
         esc(last.date ? dateShort(last.date) : String(last.d || "")) + "</span></div>";
     } else if (pts.length === 1) {
       chart = chartSVG(sel, cur.range);
-      changeHtml = '<p class="pp-change">Solo hay el valor actual: historial <b>sin dato</b> todavía. ' +
-        "Se irá guardando en este navegador cada día que abras el panel.</p>";
+      changeHtml = '<p class="pp-change">' + (cur.loadingHist
+        ? "Cargando el historial real de LaLiga Fantasy…"
+        : "Solo hay el valor actual: historial <b>sin dato</b> todavía.") + "</p>";
     } else {
       chart = '<div class="pp-empty">Valor de mercado: sin dato en la API cargada.</div>';
     }
@@ -3693,7 +3789,20 @@ if(mq.matches)build();
     var verdict;
     try { verdict = ff ? ff.verdict(normP, players) : null; } catch (e) { verdict = null; }
     if (!verdict) verdict = { accion: "VIGILAR", razones: [], confianza: "baja", xp: {}, series: { points: [], source: "sin datos" } };
-    cur = { p: normP, players: players, verdict: verdict, tab: "evolucion", range: 30, allWeeks: false };
+    cur = { p: normP, players: players, verdict: verdict, tab: "evolucion", range: 30, allWeeks: false,
+            loadingHist: !!(ff && ff.fetchHistory && normP.id != null &&
+                            (!verdict.series || verdict.series.source !== "historial real de LaLiga Fantasy")) };
+    if (cur.loadingHist) {
+      ff.fetchHistory(normP).then(function (series) {
+        if (!cur || cur.p !== normP) return;
+        cur.loadingHist = false;
+        if (series) {
+          try { cur.verdict = ff.verdict(normP, cur.players); } catch (e) {}
+        }
+        cur.keepScroll = true;
+        try { render(); } catch (e) {}
+      });
+    }
     lastFocus = document.activeElement;
     sheet.style.transform = ""; sheet.style.transition = "";
     try { render(); } catch (e) {
