@@ -1679,6 +1679,7 @@ async function loadLeague(seq){
     if(seq!==loadSeq)return false;
     render();
     snapshotPush();
+    if(typeof lunaDataPush==="function")lunaDataPush();
     setStatus("Datos actualizados.","ok");
     return true;
   }finally{setBusy("league"+seq,false);}
@@ -4248,6 +4249,24 @@ function lunaContext(data,question){
     nota:"Contexto de Fantasy Álvaro (solo lectura). Responde en español, breve y directo, con veredicto claro y razones con los números del contexto. En ofertasRecibidas viene la mejor oferta por cada jugador, si está en mercado y el veredicto script de si renta aceptar/meterlo en mercado: revísalo y di si aceptas, rechazas o lo metes en mercado. Sin inventar datos que no estén aquí."
   };
 }
+/* Datos para Luna sin esperar a preguntar en la app: cada vez que la app
+   carga datos frescos, sube el mismo contexto cifrado (kind "luna-data").
+   Así Álvaro puede preguntar en el chat de Luna y Luna lee el último
+   contexto al momento, sin buzón de pregunta/respuesta ni esperas. */
+var lunaDataTimer=null,lunaDataLast=0;
+function lunaDataPush(){
+  if(isDemo()||!hasData()||!crypto.subtle||typeof pairUpload!=="function")return;
+  clearTimeout(lunaDataTimer);
+  lunaDataTimer=setTimeout(function(){
+    if(Date.now()-lunaDataLast<20000)return;
+    lunaDataLast=Date.now();
+    try{
+      var payload={id:"d"+Date.now().toString(36),at:Date.now(),
+        contexto:lunaContext(collect(),"")};
+      pairUpload(lunaCode(),payload,"luna-data").catch(function(){});
+    }catch(e){}
+  },1200);
+}
 function ensureLunaPanel(data){
   lunaData=data;
   var panel=document.getElementById("panel-luna");
@@ -4257,7 +4276,7 @@ function ensureLunaPanel(data){
   panel.innerHTML=
     '<h2 class="sec">Pregunta a Luna 🌙 <span class="hint">IA con tu contexto</span></h2>'+
     '<div class="lunacard"><div class="lt">Luna responde con tu plantilla y tu mercado</div>'+
-    '<div class="ls">Tu pregunta y el contexto de tu liga se envían <b>cifrados</b> con tu código Luna (sin claves en la app, sin tu token). Solo te responde Luna: tu pregunta queda esperando aquí hasta que la conteste.</div>'+
+    '<div class="ls">Tu pregunta y el contexto de tu liga se envían <b>cifrados</b> con tu código Luna (sin claves en la app, sin tu token). Solo te responde Luna. <b>Más rápido:</b> pregúntale en su chat; cada vez que abres la app, Luna recibe tus datos frescos y te contesta allí al momento.</div>'+
     '<div class="lcode">Código para Luna: '+esc(lunaCodeFmt(code))+'</div>'+
     '<button type="button" id="btnCopyLunaCode">Copiar código para pasárselo a Luna</button></div>'+
     '<div class="chips" id="lunaChips"></div>'+
