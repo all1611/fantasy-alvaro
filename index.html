@@ -1679,7 +1679,7 @@ async function loadLeague(seq){
     if(seq!==loadSeq)return false;
     render();
     snapshotPush();
-    if(typeof lunaDataPush==="function")lunaDataPush();
+    if(typeof window.lunaDataPush==="function")window.lunaDataPush();
     setStatus("Datos actualizados.","ok");
     return true;
   }finally{setBusy("league"+seq,false);}
@@ -2913,6 +2913,34 @@ if(IS_NATIVE){
    Sesión/código/API/experto no se tocan: esto solo pinta. */
 (function(){
 "use strict";
+/* Versión web visible en la tarjeta Luna e incluida en los payloads a Luna.
+   Al abrir se compara con version.json (sin caché): si la web servida es
+   otra, se recarga una sola vez con ?v=<webBuild> (flag en sessionStorage
+   anti-bucle). En file:// (fallback offline del APK) no se hace nada. */
+var APP_BUILD="2027-01-01.1";
+window.APP_BUILD=APP_BUILD;
+(function checkWebBuild(){
+  try{
+    if(!/^https?:$/.test(location.protocol)||typeof fetch!=="function")return;
+    fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(res){
+      if(!res.ok)throw new Error("version.json "+res.status);
+      return res.json();
+    }).then(function(v){
+      var webBuild=v&&typeof v.webBuild==="string"?v.webBuild:"";
+      if(!webBuild||webBuild===APP_BUILD||!/^[A-Za-z0-9._-]+$/.test(webBuild))return;
+      var yaConV=false;
+      try{yaConV=new URLSearchParams(location.search).get("v")===webBuild}catch(e){yaConV=false}
+      if(yaConV)return; /* ya se pidió la URL fresca y el servidor aún sirve la vieja */
+      var flagKey="fantasy_alvaro_webbuild_reload";
+      try{
+        if(sessionStorage.getItem(flagKey)===webBuild)return;
+        sessionStorage.setItem(flagKey,webBuild);
+        if(sessionStorage.getItem(flagKey)!==webBuild)return;
+      }catch(e){return} /* sin sessionStorage no recargar: riesgo de bucle */
+      location.replace(location.pathname+"?v="+encodeURIComponent(webBuild)+location.hash);
+    }).catch(function(){/* sin red o sin version.json: seguir con esta versión */});
+  }catch(e){/* nunca romper el arranque por el control de versión */}
+})();
 function $(s,r){return (r||document).querySelector(s)}
 function FF(){return window.FantasyFeatures||null}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
@@ -4173,25 +4201,55 @@ function goPanel(id){
 var LUNA_CODE_KEY="fantasy_alvaro_luna_code";
 var LUNA_CHAT_KEY="fantasy_alvaro_luna_chat";
 var LUNA_PENDING_KEY="fantasy_alvaro_luna_pending";
-var lunaBuilt=false,lunaPollTimer=null,lunaData=null;
+var lunaBuilt=false,lunaPollTimer=null,lunaData=null,lunaFailedQuestion=null;
+/* Código Luna estable: se cachea en memoria (el mostrado es el usado) y tras
+   generarlo/guardarlo se relee para comprobar que persiste de verdad
+   (localStorage o prefs nativas, no solo el respaldo en memoria). Si no
+   persiste, se avisa en la tarjeta en vez de regenerar otro en silencio. */
+var lunaCodeCache=null,lunaCodePersistOk=true;
+function lunaCodePersisted(code){
+  try{
+    if(window.AndroidBridge&&window.AndroidBridge.prefGet&&
+       window.AndroidBridge.prefGet(LUNA_CODE_KEY)===code)return true;
+  }catch(e){/* sin prefs nativas: se comprueba localStorage */}
+  try{return localStorage.getItem(LUNA_CODE_KEY)===code}catch(e){return false}
+}
 function lunaCode(){
+  if(lunaCodeCache&&lunaCodeCache.length>=16)return lunaCodeCache;
   var code=null;
-  try{code=storeGet(LUNA_CODE_KEY)}catch(e){}
-  if(!code||code.length<16){
-    var alpha="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",rnd=new Uint8Array(16);
-    crypto.getRandomValues(rnd);
-    code=[].map.call(rnd,function(x){return alpha[x%32]}).join("");
-    try{storeSet(LUNA_CODE_KEY,code)}catch(e){}
+  try{code=storeGet(LUNA_CODE_KEY)}catch(e){code=null}
+  if(code&&code.length>=16){
+    lunaCodeCache=code; /* código existente válido: no se cambia */
+    if(!lunaCodePersisted(code)){
+      try{storeSet(LUNA_CODE_KEY,code)}catch(e){/* se refleja en el aviso */}
+    }
+    lunaCodePersistOk=lunaCodePersisted(code);
+    return lunaCodeCache;
   }
-  return code;
+  var alpha="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",rnd=new Uint8Array(16);
+  crypto.getRandomValues(rnd);
+  code=[].map.call(rnd,function(x){return alpha[x%32]}).join("");
+  lunaCodeCache=code;
+  try{storeSet(LUNA_CODE_KEY,code)}catch(e){/* se refleja en el aviso */}
+  lunaCodePersistOk=lunaCodePersisted(code);
+  return lunaCodeCache;
+}
+function lunaCodeWarnUpdate(){
+  var el=document.getElementById("lunaCodeWarn");
+  if(!el)return;
+  if(lunaCodePersistOk){el.style.display="none";el.textContent="";return}
+  el.style.display="";
+  el.textContent="Ojo: este dispositivo no está guardando tu código Luna, así que puede cambiar al reabrir la app. Copia el código de arriba y pásaselo a Luna; si cambia, habrá que pasarlo de nuevo.";
 }
 function lunaCodeFmt(c){return c.replace(/(.{4})(?=.)/g,"$1-")}
 function lunaMsgs(){
   try{return JSON.parse(localStorage.getItem(LUNA_CHAT_KEY)||"[]")
-    .filter(function(m){return m&&m.who!=="local"})}catch(e){return[]}
+    .filter(function(m){return m&&m.who!=="local"})}
+  catch(e){return[]} /* historial ilegible: se empieza de cero, el envío no depende de él */
 }
 function lunaSaveMsgs(msgs){
-  try{localStorage.setItem(LUNA_CHAT_KEY,JSON.stringify(msgs.slice(-40)))}catch(e){}
+  try{localStorage.setItem(LUNA_CHAT_KEY,JSON.stringify(msgs.slice(-40)))}
+  catch(e){/* sin guardar historial: la conversación sigue en pantalla */}
 }
 function lunaAddMsg(who,text){
   var msgs=lunaMsgs();msgs.push({who:who,text:String(text),at:Date.now()});lunaSaveMsgs(msgs);
@@ -4216,7 +4274,12 @@ function lunaScrollEnd(){
 }
 function lunaStatus(txt){
   var el=document.getElementById("lunaStatus");
-  if(el)el.textContent=txt||"";
+  if(el){el.textContent=txt||"";
+    el.style.cursor=lunaFailedQuestion?"pointer":"";}
+}
+function lunaErrText(e){
+  var m=e&&e.message?String(e.message):"sin conexión";
+  return m.length>160?m.slice(0,160)+"…":m;
 }
 function lunaContext(data,question){
   function slim(p){
@@ -4234,18 +4297,18 @@ function lunaContext(data,question){
     act=(state.activity||[]).slice(0,8).map(function(a){
       var info=activityInfo(a);return info?info.title:null;
     }).filter(Boolean);
-  }catch(e){}
-  var rows=[];try{rows=standingRows()}catch(e){}
+  }catch(e){act=[]} /* contexto parcial: actividad opcional */
+  var rows=[];try{rows=standingRows()}catch(e){rows=[]} /* contexto parcial */
   return {
-    pregunta:question,fecha:new Date().toISOString(),demo:isDemo(),
+    pregunta:question,fecha:new Date().toISOString(),demo:isDemo(),build:APP_BUILD,
     jornada:weekNumber(),dinero:myMoney(),
     plantilla:data.squad.map(slim),
     mercado:data.market.filter(function(p){return !p.mine}).slice(0,14).map(slim),
     proximosPartidos:fixtures().slice(0,10),
     clasificacion:rows.map(function(r){return {pos:r.pos,equipo:r.team,manager:r.manager,puntos:r.points,dinero:r.money,soyYo:r.me}}),
     actividadReciente:act,
-    ofertasRecibidas:(function(){try{return offersSummary()}catch(e){return[]}})(),
-    plan:(function(){try{return planContext(buildPlan(data))}catch(e){return null}})(),
+    ofertasRecibidas:(function(){try{return offersSummary()}catch(e){return[]}})(), /* parcial si falla */
+    plan:(function(){try{return planContext(buildPlan(data))}catch(e){return null}})(), /* parcial si falla */
     nota:"Contexto de Fantasy Álvaro (solo lectura). Responde en español, breve y directo, con veredicto claro y razones con los números del contexto. En ofertasRecibidas viene la mejor oferta por cada jugador, si está en mercado y el veredicto script de si renta aceptar/meterlo en mercado: revísalo y di si aceptas, rechazas o lo metes en mercado. Sin inventar datos que no estén aquí."
   };
 }
@@ -4253,22 +4316,123 @@ function lunaContext(data,question){
    carga datos frescos, sube el mismo contexto cifrado (kind "luna-data").
    Así Álvaro puede preguntar en el chat de Luna y Luna lee el último
    contexto al momento, sin buzón de pregunta/respuesta ni esperas. */
-var lunaDataTimer=null,lunaDataLast=0;
-function lunaDataPush(){
-  if(isDemo()||!hasData()||!crypto.subtle||typeof pairUpload!=="function")return;
-  clearTimeout(lunaDataTimer);
-  lunaDataTimer=setTimeout(function(){
-    if(Date.now()-lunaDataLast<20000)return;
-    lunaDataLast=Date.now();
-    try{
-      var payload={id:"d"+Date.now().toString(36),at:Date.now(),
-        contexto:lunaContext(collect(),"")};
-      pairUpload(lunaCode(),payload,"luna-data").catch(function(){});
-    }catch(e){}
-  },1200);
+var LUNA_DATA_OK_KEY="fantasy_alvaro_luna_data_ok_at";
+var lunaDataTimer=null,lunaDataLast=0,lunaDataInFlight=null,
+    lunaDataRetryTimer=null,lunaDataRetries=0,lunaDataFailed=false,
+    lunaDataQueued=null,lunaDataWaiters=[];
+function lunaFmtTime(ts){
+  return new Date(ts).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});
 }
+function lunaDataOkAt(){
+  try{var v=Number(storeGet(LUNA_DATA_OK_KEY)||0);return v>0?v:0}
+  catch(e){return 0}
+}
+var lunaDataStatusText=(function(){
+  var okAt=lunaDataOkAt();
+  return okAt?"Datos enviados a Luna ✓ "+lunaFmtTime(okAt)
+             :"Datos aún no enviados a Luna";
+})();
+function lunaDataStatusUpdate(txt){
+  if(txt!=null)lunaDataStatusText=txt;
+  var el=document.getElementById("lunaDataStatus");
+  if(el){el.textContent=lunaDataStatusText;
+    el.style.cursor=lunaDataFailed?"pointer":"";}
+  lunaCodeWarnUpdate();
+}
+function lunaDataScheduleRetry(){
+  if(lunaDataRetries>=2)return; /* 2 reintentos automáticos: 5 s y 20 s */
+  var delay=lunaDataRetries===0?5000:20000;
+  lunaDataRetries++;
+  clearTimeout(lunaDataRetryTimer);
+  lunaDataRetryTimer=setTimeout(function(){
+    lunaDataRetryTimer=null;
+    lunaDataAttempt(null,true);
+  },delay);
+}
+function lunaDataAttempt(contexto,isRetry){
+  if(lunaDataInFlight){
+    /* ya hay una subida en curso: se encola la más reciente */
+    lunaDataQueued={contexto:contexto||null};
+    return lunaDataInFlight.then(function(){return lunaDataInFlight||true});
+  }
+  lunaDataStatusUpdate("Enviando datos a Luna…");
+  var run;
+  try{
+    if(!crypto.subtle||typeof pairUpload!=="function")
+      throw new Error("falta canal cifrado en este dispositivo (HTTPS)");
+    var ctx=contexto||lunaContext(collect(),"");
+    var payload={id:"d"+Date.now().toString(36),at:Date.now(),
+      build:APP_BUILD,contexto:ctx};
+    run=pairUpload(lunaCode(),payload,"luna-data");
+  }catch(e){run=Promise.reject(e)}
+  lunaDataInFlight=run.then(function(){
+    lunaDataInFlight=null;
+    lunaDataLast=Date.now(); /* throttle solo tras éxito */
+    lunaDataFailed=false;lunaDataRetries=0;
+    clearTimeout(lunaDataRetryTimer);lunaDataRetryTimer=null;
+    try{storeSet(LUNA_DATA_OK_KEY,String(lunaDataLast))}
+    catch(e){/* la hora se muestra igual en esta sesión */}
+    lunaDataStatusUpdate("Datos enviados a Luna ✓ "+lunaFmtTime(lunaDataLast));
+    if(lunaDataQueued){
+      var q=lunaDataQueued;lunaDataQueued=null;
+      return lunaDataAttempt(q.contexto,false);
+    }
+    return true;
+  },function(e){
+    lunaDataInFlight=null;
+    lunaDataFailed=true;
+    lunaDataStatusUpdate("No se pudieron enviar los datos a Luna ("+
+      lunaErrText(e)+"). Toca para reintentar");
+    if(lunaDataQueued){
+      var q=lunaDataQueued;lunaDataQueued=null;lunaDataRetries=0;
+      return lunaDataAttempt(q.contexto,false);
+    }
+    lunaDataScheduleRetry();
+    return false;
+  });
+  return lunaDataInFlight;
+}
+/* Devuelve promesa (true si Luna recibió los datos). Sin force: debounce
+   1,2 s + throttle 20 s desde el último éxito. Con force (reintento manual,
+   pregunta enviada, online, entrar en Luna con datos viejos): ya. */
+function lunaDataPush(force,contexto){
+  if(isDemo()||(!contexto&&!hasData()))return Promise.resolve(false);
+  if(force){
+    clearTimeout(lunaDataTimer);lunaDataTimer=null;
+    clearTimeout(lunaDataRetryTimer);lunaDataRetryTimer=null;
+    lunaDataRetries=0;
+    var p=lunaDataAttempt(contexto||null,false);
+    if(lunaDataWaiters.length){
+      var waiters=lunaDataWaiters;lunaDataWaiters=[];
+      p.then(function(ok){waiters.forEach(function(w){w(ok)})});
+    }
+    return p;
+  }
+  return new Promise(function(resolve){
+    lunaDataWaiters.push(resolve);
+    clearTimeout(lunaDataTimer);
+    lunaDataTimer=setTimeout(function(){
+      lunaDataTimer=null;
+      var waiters=lunaDataWaiters;lunaDataWaiters=[];
+      if(Date.now()-lunaDataLast<20000){
+        waiters.forEach(function(w){w(true)}); /* ya enviados hace nada */
+        return;
+      }
+      lunaDataAttempt(null,false).then(function(ok){
+        waiters.forEach(function(w){w(ok)});
+      });
+    },1200);
+  });
+}
+window.lunaDataPush=lunaDataPush;
+function lunaMaybePushOnEnter(){
+  if(isDemo()||!hasData())return;
+  var okAt=lunaDataOkAt();
+  if(lunaDataFailed||!okAt||Date.now()-okAt>10*60*1000)lunaDataPush(true);
+}
+window.addEventListener("online",function(){lunaMaybePushOnEnter()});
 function ensureLunaPanel(data){
-  lunaData=data;
+  if(data)lunaData=data;
   var panel=document.getElementById("panel-luna");
   if(!panel||lunaBuilt)return;
   lunaBuilt=true;
@@ -4278,7 +4442,10 @@ function ensureLunaPanel(data){
     '<div class="lunacard"><div class="lt">Luna responde con tu plantilla y tu mercado</div>'+
     '<div class="ls">Tu pregunta y el contexto de tu liga se envían <b>cifrados</b> con tu código Luna (sin claves en la app, sin tu token). Solo te responde Luna. <b>Más rápido:</b> pregúntale en su chat; cada vez que abres la app, Luna recibe tus datos frescos y te contesta allí al momento.</div>'+
     '<div class="lcode">Código para Luna: '+esc(lunaCodeFmt(code))+'</div>'+
-    '<button type="button" id="btnCopyLunaCode">Copiar código para pasárselo a Luna</button></div>'+
+    '<button type="button" id="btnCopyLunaCode">Copiar código para pasárselo a Luna</button>'+
+    '<div class="ls" id="lunaDataStatus" role="status" aria-live="polite" tabindex="0">'+esc(lunaDataStatusText)+'</div>'+
+    '<div class="ls">Versión '+esc(APP_BUILD)+'</div>'+
+    '<div class="ls" id="lunaCodeWarn" style="display:none"></div></div>'+
     '<div class="chips" id="lunaChips"></div>'+
     '<div class="chatlog" id="lunaLog"></div>'+
     '<p class="chatstatus" id="lunaStatus" role="status" aria-live="polite"></p>'+
@@ -4303,8 +4470,18 @@ function ensureLunaPanel(data){
   input.addEventListener("keydown",function(e){
     if(e.key==="Enter"){var v=input.value;input.value="";submitLunaChat(v)}
   });
+  var dataStatusEl=document.getElementById("lunaDataStatus");
+  function retryData(){if(lunaDataFailed)lunaDataPush(true)}
+  dataStatusEl.addEventListener("click",retryData);
+  dataStatusEl.addEventListener("keydown",function(e){
+    if(e.key==="Enter"||e.key===" "){e.preventDefault();retryData()}
+  });
+  document.getElementById("lunaStatus").addEventListener("click",function(){
+    if(lunaFailedQuestion)submitLunaChat(lunaFailedQuestion,true);
+  });
+  lunaDataStatusUpdate();
   document.getElementById("btnCopyLunaCode").addEventListener("click",function(){
-    var txt="Mi código Luna de Fantasy Álvaro: "+lunaCodeFmt(code);
+    var txt="Mi código Luna de Fantasy Álvaro: "+lunaCodeFmt(lunaCode());
     function done(){toast("Código copiado: pásaselo a Luna una vez")}
     if(navigator.clipboard&&navigator.clipboard.writeText)
       navigator.clipboard.writeText(txt).then(done,function(){toast(txt)});
@@ -4312,32 +4489,48 @@ function ensureLunaPanel(data){
   });
   /* si quedó una pregunta esperando respuesta, seguir comprobando */
   var pending=null;
-  try{pending=JSON.parse(localStorage.getItem(LUNA_PENDING_KEY)||"null")}catch(e){}
+  try{pending=JSON.parse(localStorage.getItem(LUNA_PENDING_KEY)||"null")}
+  catch(e){pending=null} /* aviso ilegible: no se espera respuesta anterior */
   if(pending&&pending.id&&Date.now()-pending.at<24*3600*1000){
     lunaStatus("Esperando la respuesta de Luna a tu última pregunta…");
     lunaPollAnswer(pending.id);
   }
 }
-function submitLunaChat(text){
+function submitLunaChat(text,isRetry){
   text=String(text||"").trim();
   if(!text)return;
-  ensureLunaPanel(lunaData||collect());
-  lunaAddMsg("me",text);
-  var data=lunaData||collect();
+  ensureLunaPanel(lunaData);
+  if(!isRetry)lunaAddMsg("me",text);
+  lunaFailedQuestion=null;
   /* Solo Luna IA: sin respuesta local, queda esperando la suya. */
   if(typeof pairUpload!=="function"||!crypto.subtle){
-    lunaStatus("No se pudo enviar a Luna: falta canal cifrado en este dispositivo (HTTPS). Vuelve a intentarlo desde la app o la web.");
+    lunaFailedQuestion=text;
+    lunaStatus("No se pudo enviar a Luna (falta canal cifrado en este dispositivo, HTTPS). Toca aquí para reintentar.");
+    return;
+  }
+  var contexto;
+  try{
+    contexto=lunaContext(lunaData||collect(),text);
+  }catch(e){
+    lunaFailedQuestion=text;
+    lunaStatus("No se pudo enviar a Luna ("+lunaErrText(e)+"). Toca aquí para reintentar.");
     return;
   }
   var id="q"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
-  var payload={id:id,at:Date.now(),contexto:lunaContext(data,text)};
-  lunaStatus("Esperando a Luna 🌙…");
+  var payload={id:id,at:Date.now(),build:APP_BUILD,contexto:contexto};
+  lunaStatus("Enviando tu pregunta a Luna…");
+  /* y los datos frescos, con el mismo contexto, para su chat */
+  lunaDataPush(true,contexto);
   pairUpload(lunaCode(),payload,"luna").then(function(){
-    try{localStorage.setItem(LUNA_PENDING_KEY,JSON.stringify({id:id,at:Date.now()}))}catch(e){}
-    lunaStatus("Esperando a Luna 🌙… Su respuesta aparecerá aquí.");
+    var saved=true;
+    try{localStorage.setItem(LUNA_PENDING_KEY,JSON.stringify({id:id,at:Date.now()}))}
+    catch(e){saved=false}
+    lunaStatus("Pregunta enviada a Luna ✓ "+lunaFmtTime(Date.now())+
+      ". Esperando su respuesta…"+(saved?"":" (no se pudo guardar el aviso en este dispositivo)"));
     lunaPollAnswer(id);
   }).catch(function(e){
-    lunaStatus("No se pudo enviar a Luna ("+(e&&e.message?e.message:"sin conexión")+"). Vuelve a intentarlo.");
+    lunaFailedQuestion=text;
+    lunaStatus("No se pudo enviar a Luna ("+lunaErrText(e)+"). Toca aquí para reintentar.");
   });
 }
 function lunaPollAnswer(id){
@@ -4351,12 +4544,20 @@ function lunaPollAnswer(id){
     pairDownload(lunaCode(),"luna-a").then(function(ans){
       if(ans&&ans.id===id&&ans.texto){
         clearInterval(lunaPollTimer);
-        try{localStorage.removeItem(LUNA_PENDING_KEY)}catch(e){}
+        try{localStorage.removeItem(LUNA_PENDING_KEY)}
+        catch(e){/* respuesta ya en pantalla; el aviso caduca solo */}
         lunaAddMsg("luna",ans.texto);
         lunaStatus("");
         toast("Luna ha respondido 🌙");
       }
-    }).catch(function(){});
+    }).catch(function(e){
+      /* aún no hay respuesta (404) es lo normal: seguir esperando.
+         Solo se avisa si la respuesta existe pero no se puede leer. */
+      if(e&&/Código incorrecto/.test(e.message||"")){
+        clearInterval(lunaPollTimer);
+        lunaStatus("No se pudo leer la respuesta de Luna ("+lunaErrText(e)+").");
+      }
+    });
   }
   check();
   lunaPollTimer=setInterval(check,6000);
@@ -4383,6 +4584,7 @@ function buildNav(marketCount){
 }
 function setCurrent(i){
   if(i===current)return;current=i;
+  if(PANELS[i]&&PANELS[i].id==="luna")lunaMaybePushOnEnter();
   bnav.querySelectorAll("button").forEach(function(b,j){
     b.classList.toggle("on",j===i);
     if(j===i)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");
@@ -4443,6 +4645,9 @@ function renderAll(keepScroll){
   $("#panel-mercado").innerHTML=panelMercado(data);
   $("#panel-liga").innerHTML=panelLiga(data);
   ensureLunaPanel(data);
+  /* datos frescos para Luna (carga normal y snapshot): debounce+throttle
+     dentro de lunaDataPush; el estado se ve en la tarjeta Luna */
+  if(hasData()&&!isDemo())lunaDataPush();
   buildNav(data.market.length);
   if(keepScroll)PANELS.forEach(function(p){var el=document.getElementById("panel-"+p.id);
     if(el)el.scrollTop=scrolls[p.id]||0});
