@@ -462,6 +462,7 @@ div.act{cursor:default}
     <p id="status" role="status" aria-live="polite"></p>
 <section class="card" id="loginCard">
 <h2>1. Conectar tu cuenta</h2>
+<p class="sub"><strong>¿Ya tienes la app conectada?</strong> No inicies sesión aquí: en la app pulsa «Copiar enlace de sincronización», abre ese enlace una vez en este navegador y la web queda conectada para siempre con los datos de la app.</p>
 <ol>
 <li>Pulsa «Abrir inicio de sesión oficial». Se abre una pestaña nueva de LaLiga.</li>
 <li>Inicia sesión allí (LaLiga o Google). Aquí nunca escribas tu contraseña.</li>
@@ -581,11 +582,12 @@ function storeSet(k,v){
 }
 function storeRemove(k){delete memStore[k];if(NATIVE_PREFS){try{window.AndroidBridge.prefRemove(k);}catch(e){}}try{localStorage.removeItem(k);}catch(e){}}
 function isConnected(){return !!storeGet(LS.token);}
+let snapshotMode=false; // web vinculada: muestra datos sincronizados de la app sin sesión propia
 function updateConnectedUI(){
-  const c=isConnected()&&!demo;
+  const c=(isConnected()||snapshotMode)&&!demo;
   $("loginCard").classList.toggle("hidden",c);
   $("pairCard").classList.toggle("hidden",!c);
-  if(c)$("sessionPill").textContent="Sesión conectada y guardada";
+  if(c)$("sessionPill").textContent=snapshotMode&&!isConnected()?"Conectada con tu app":"Sesión conectada y guardada";
 }
 let demo=false,state=blankState(),cachedPlayerIndex=null,loadSeq=0,rivalSeq=0,exchanging=false,refreshPromise=null;
 const rivalCache=new Map();
@@ -1186,6 +1188,9 @@ async function connectWithPairCode(){
     setStatus("Conectado con el código del móvil. La sesión queda guardada en este ordenador.","ok");
     // Sincronización cifrada para que renovar aquí no cierre el móvil (y al revés).
     pairUpload(code,pairPayload(Date.now()+365*24*3600*1000)).catch(()=>{});
+    // En web, los datos salen del snapshot de la app (sin CORS): si ya
+    // existe, no se llama a la API directa.
+    if(!IS_NATIVE&&await snapshotPull())return;
     await loadAll();
   }catch(e){setStatus(e.message,"bad");}
   finally{$("btnPair").disabled=false;}
@@ -1203,16 +1208,21 @@ async function pairSyncPull(){
     }
   }catch(e){}
 }
-function pairSyncPush(){
-  if(!crypto.subtle||!isConnected())return;
+function ensurePairCode(){
   let code=storeGet(LS.pair);
-  if(!code){
-    // Canal de sincronización propio, creado solo al conectar la cuenta:
-    // a partir de aquí app y web se sincronizan solas (refresh cifrado).
+  if(!code||code.length<12){
+    // Canal de sincronización propio: se crea solo, sin pasos extra, la
+    // primera vez que la app tiene sesión/datos. A partir de ahí app y
+    // web se sincronizan solas (sesión y snapshot cifrados).
     const rnd=crypto.getRandomValues(new Uint8Array(16));
     code=[...rnd].map(x=>PAIR_ALPHABET[x%32]).join("");
     storeSet(LS.pair,code);
   }
+  return code;
+}
+function pairSyncPush(){
+  if(!crypto.subtle||!isConnected())return;
+  const code=ensurePairCode();
   pairUpload(code,pairPayload(Date.now()+365*24*3600*1000)).catch(()=>{});
   renderPairCard();
 }
@@ -1225,7 +1235,7 @@ function renderPairCard(){
   const code=storeGet(LS.pair);
   const hint=$("pairHint"),codeEl=$("pairCode");
   if(!hint||!codeEl)return;
-  if(code&&isConnected()){
+  if(code&&(isConnected()||snapshotMode)){
     codeEl.textContent="Sincronización automática activada ✓";
     codeEl.style.fontSize="1.05rem";
     hint.textContent="App y web comparten la misma sesión cifrada y se renuevan solas. Para conectar el ordenador la primera vez sin teclear códigos, copia el enlace de sincronización y ábrelo allí una vez; después ya no hace falta nada.";
@@ -1255,13 +1265,17 @@ function snapshotState(){
     myTeam:state.myTeam,money:state.money,lineup:state.lineup,offers:state.offers,
     rivalMoney:state.rivalMoney};
 }
-let snapshotTimer=null;
+let snapshotTimer=null,snapshotLastPush=0,snapshotApplying=false;
 function snapshotPush(){
-  const code=storeGet(LS.pair);
-  if(!code||!crypto.subtle||demo||!state.leagueId)return;
+  if(!crypto.subtle||demo||!state.leagueId||snapshotApplying)return;
+  if(!isConnected()&&!IS_NATIVE)return; // la web vinculada solo lee; sube la app
+  const code=ensurePairCode(); // crea el canal si falta: sin pasos extra
+  if(Date.now()-snapshotLastPush<15000)return;
   clearTimeout(snapshotTimer);
   snapshotTimer=setTimeout(()=>{
-    pairUpload(code,snapshotState(),"snapshot").catch(()=>{});
+    snapshotLastPush=Date.now();
+    pairSyncPush();
+    pairUpload(code,snapshotState(),"snapshot").catch(()=>{snapshotLastPush=0;});
   },800);
 }
 async function snapshotPull(){
@@ -1270,11 +1284,15 @@ async function snapshotPull(){
   try{
     const snap=await pairDownload(code,"snapshot");
     if(!snap||!snap.leagueId||!Array.isArray(snap.standing))return false;
-    state=Object.assign(blankState(),snap);
-    cachedPlayerIndex=null;rivalCache.clear();clear($("rivalBox"));
-    renderLeagueSelect();render();updateConnectedUI();
-    $("sessionPill").textContent="Sesión conectada";
-    setStatus("Datos sincronizados desde la app ("+fmtDate(snap.at)+"). La web no necesita proxy: abre la app para refrescarlos.","ok");
+    snapshotApplying=true;
+    try{
+      state=Object.assign(blankState(),snap);
+      cachedPlayerIndex=null;rivalCache.clear();clear($("rivalBox"));
+      snapshotMode=true;
+      renderLeagueSelect();render();updateConnectedUI();renderPairCard();
+    }finally{snapshotApplying=false;}
+    $("sessionPill").textContent="Conectada con tu app";
+    setStatus("Datos sincronizados desde la app ("+fmtDate(snap.at)+"). Queda conectada en este navegador; abre la app para refrescarlos.","ok");
     return true;
   }catch(e){return false;}
 }
@@ -1468,8 +1486,9 @@ function offersSummary(){
 }
 async function loadAll(){
   if(demo)return renderDemo();
+  if(storeGet(LS.pair)&&!IS_NATIVE&&await snapshotPull())return; // web vinculada: datos de la app, sin CORS
   if(!storeGet(LS.token)&&!storeGet(LS.refresh)&&storeGet(LS.pair))await pairSyncPull();
-  if(!storeGet(LS.token)&&!storeGet(LS.refresh)){setStatus("Conecta primero tu cuenta o prueba el modo demo.","warn");return;}
+  if(!storeGet(LS.token)&&!storeGet(LS.refresh)){setStatus("Esta web aún no está vinculada: en la app pulsa «Copiar enlace de sincronización» y abre ese enlace una vez aquí. Después queda conectada para siempre en este navegador.","warn");return;}
   const seq=++loadSeq;
   setBusy("load"+seq,true);
   try{
@@ -2076,12 +2095,22 @@ updateConnectedUI();renderPairCard();
     await connectWithPairCode();
     return;
   }
-  if(storeGet(LS.token)||storeGet(LS.refresh)){loadAll();return;}
-  if(storeGet(LS.pair)){
+  if(storeGet(LS.pair)&&!IS_NATIVE){
+    if(await snapshotPull())return; // vinculada: siempre datos de la app
     await pairSyncPull();
-    if(storeGet(LS.token)||storeGet(LS.refresh)){updateConnectedUI();loadAll();}
   }
+  if(storeGet(LS.token)||storeGet(LS.refresh)){loadAll();return;}
+  if(!IS_NATIVE)setStatus("Esta web aún no está vinculada: en la app pulsa «Copiar enlace de sincronización» y abre ese enlace una vez aquí. Después queda conectada para siempre en este navegador.","warn");
 })();
+let snapshotRefreshAt=0;
+function refreshSnapshotOnReturn(){
+  if(IS_NATIVE||demo||!storeGet(LS.pair)||document.hidden)return;
+  if(Date.now()-snapshotRefreshAt<30000)return;
+  snapshotRefreshAt=Date.now();
+  snapshotPull();
+}
+document.addEventListener("visibilitychange",refreshSnapshotOnReturn);
+window.addEventListener("focus",refreshSnapshotOnReturn);
 if(IS_NATIVE){
   const handleDeepLink=url=>{
     if(url&&url.indexOf("authredirect://")===0){
@@ -2917,7 +2946,7 @@ if(IS_NATIVE){
    Al abrir se compara con version.json (sin caché): si la web servida es
    otra, se recarga una sola vez con ?v=<webBuild> (flag en sessionStorage
    anti-bucle). En file:// (fallback offline del APK) no se hace nada. */
-var APP_BUILD="2027-01-01.1";
+var APP_BUILD="2027-01-01.2";
 window.APP_BUILD=APP_BUILD;
 (function checkWebBuild(){
   try{
@@ -4648,6 +4677,7 @@ function renderAll(keepScroll){
   /* datos frescos para Luna (carga normal y snapshot): debounce+throttle
      dentro de lunaDataPush; el estado se ve en la tarjeta Luna */
   if(hasData()&&!isDemo())lunaDataPush();
+  if(hasData()&&!isDemo()&&typeof snapshotPush==="function")snapshotPush();
   buildNav(data.market.length);
   if(keepScroll)PANELS.forEach(function(p){var el=document.getElementById("panel-"+p.id);
     if(el)el.scrollTop=scrolls[p.id]||0});
@@ -4694,7 +4724,7 @@ if(btnDemo)btnDemo.addEventListener("click",function(){setTimeout(closeSettings,
 renderAll(false);
 /* sin sesión: panel de ajustes/login abierto (el diseño queda detrás) */
 try{
-  if(!storeGet(LS.token)&&!storeGet(LS.refresh))openSettings(true);
+  if(!storeGet(LS.token)&&!storeGet(LS.refresh)&&!storeGet(LS.pair))openSettings(true);
 }catch(e){openSettings(true)}
 })();
 
